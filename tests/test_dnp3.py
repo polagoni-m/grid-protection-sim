@@ -1,0 +1,121 @@
+import struct
+
+import pytest
+
+from gridprot.comms.dnp3 import codec as c
+from gridprot.comms.dnp3.stack import AnalogConfig, Outstation
+
+
+def test_crc_catalogue_check_value():
+    # CRC-16/DNP check value for ASCII "123456789"
+    assert c.crc_dnp(b"123456789") == 0xEA82
+
+
+def test_known_link_header():
+    # widely published DNP3 example header: 05 64 05 C0 01 00 00 04 E9 21
+    assert c.link_encode(0xC0, 1, 0x0400) == bytes.fromhex("056405c001000004e921")
+
+
+@pytest.mark.parametrize("n", [0, 1, 15, 16, 17, 32, 250])
+def test_link_round_trip_block_crcs(n):
+    data = bytes((7 * k) & 0xFF for k in range(n))
+    raw = c.link_encode(0xC4, 10, 1, data)
+    assert len(raw) == 10 + n + 2 * ((n + 15) // 16)
+    fr = c.link_decode(raw)
+    assert (fr.ctrl, fr.dest, fr.src, fr.data) == (0xC4, 10, 1, data)
+
+
+def test_every_single_bit_error_is_detected():
+    raw = c.link_encode(0xC4, 10, 1, bytes(range(40)))
+    for byte in range(len(raw)):
+        if byte < 3:
+            continue  # start octets / length change the framing itself
+        for bit in range(8):
+            bad = bytearray(raw)
+            bad[byte] ^= 1 << bit
+            with pytest.raises(c.LinkError):
+                c.link_decode(bytes(bad))
+
+
+def test_stream_reader_handles_fragments_and_garbage():
+    a = c.link_encode(0xC4, 10, 1, b"hello world, dnp3")
+    b = c.link_encode(0x44, 1, 10, bytes(100))
+    stream = b"\x00\xff" + a + b
+    rd = c.LinkReader()
+    got = []
+    for k in range(0, len(stream), 7):
+        got += rd.feed(stream[k:k + 7])
+    assert [g.data for g in got] == [b"hello world, dnp3", bytes(100)]
+
+
+def test_transport_segmentation_and_reassembly():
+    apdu = bytes(range(256)) * 3
+    segs = c.transport_segments(apdu, 62)
+    assert len(segs) == 4
+    assert segs[0][0][0] & 0x40 and not segs[0][0][0] & 0x80
+    assert segs[-1][0][0] & 0x80
+    assert [s[0][0] & 0x3F for s in segs] == [62, 63, 0, 1]  # sequence wraps at 64
+    rx = c.TransportRx()
+    out = [rx.feed(s) for s, _ in segs]
+    assert out[:-1] == [None] * 3 and out[-1] == apdu
+
+
+def test_transport_drops_out_of_sequence():
+    segs = c.transport_segments(bytes(600), 0)
+    rx = c.TransportRx()
+    rx.feed(segs[0][0])
+    assert rx.feed(segs[2][0]) is None  # skipped one segment
+    assert rx.feed(segs[1][0]) is None
+
+
+def test_class_read_bytes():
+    assert c.class_read(3, (1, 2, 3, 0)) == bytes([0xC3, 0x01, 60, 2, 6, 60, 3, 6, 60, 4, 6, 60, 1, 6])
+
+
+def test_outstation_events_confirm_and_restart():
+    os_ = Outstation(10, 3, [AnalogConfig(0.01, 2), AnalogConfig(0.05, 3)])
+    os_.update_binary(1, True, 1000)
+    os_.update_analog(0, 0.005, 1001)  # inside deadband: no event
+    os_.update_analog(0, 0.02, 1002)
+    os_.update_analog(1, 0.2, 1003)
+    rsp = c.parse_response(os_.handle_apdu(c.class_read(0, (1, 2, 3, 0))))
+    assert rsp.iin1 & c.IIN1_CLASS1 and rsp.iin1 & c.IIN1_CLASS2 and rsp.iin1 & c.IIN1_CLASS3
+    assert rsp.iin1 & c.IIN1_DEVICE_RESTART
+    assert rsp.ac["con"]
+    ev = sorted((e.kind, e.index, round(float(e.value), 4), e.t_ms) for e in rsp.events)
+    assert ev == [("ai", 0, 0.02, 1002), ("ai", 1, 0.2, 1003), ("bi", 1, 1.0, 1000)]
+    assert rsp.static_bi[1] == (True, c.FLAG_ONLINE)
+    assert rsp.static_ai[0][0] == pytest.approx(0.02)
+    # without the application confirm the events stay buffered
+    again = c.parse_response(os_.handle_apdu(c.class_read(1, (1,))))
+    assert len(again.events) == 1
+    os_.handle_apdu(c.confirm(1))
+    empty = c.parse_response(os_.handle_apdu(c.class_read(2, (1, 2, 3))))
+    assert len(empty.events) == 2  # class 2/3 events were not confirmed yet (seq 0 response)
+    os_.handle_apdu(c.confirm(2))
+    done = c.parse_response(os_.handle_apdu(c.class_read(3, (1, 2, 3))))
+    assert done.events == [] and not done.iin1 & 0x0E
+    os_.handle_apdu(c.clear_restart(4))
+    assert not c.parse_response(os_.handle_apdu(c.class_read(5, (0,)))).iin1 & c.IIN1_DEVICE_RESTART
+
+
+def test_unsupported_function_sets_iin2():
+    os_ = Outstation(10, 1, [])
+    rsp = c.parse_response(os_.handle_apdu(bytes([0xC0, 0x0D])))  # cold restart: not supported
+    assert rsp.iin2 & c.IIN2_NO_FUNC_CODE_SUPPORT
+
+
+def test_event_object_layout():
+    e = c.Event("ai", 9, 1.5, 0x0102030405, 3)
+    body = c.encode_events([e])
+    assert body[:4] == bytes([32, 7, 0x17, 1])
+    assert body[4] == 9 and body[5] == c.FLAG_ONLINE
+    assert struct.unpack("<f", body[6:10])[0] == 1.5
+    assert body[10:16] == bytes([5, 4, 3, 2, 1, 0])
+
+
+def test_committed_dnp3_results(results):
+    d = results("dnp3_scada.json")
+    assert d["binary_events_match_feed_exactly"] and d["final_static_values_match"]
+    assert d["analog_events_received"] == d["analog_events_generated"]
+    assert d["restart_iin_cleared"]

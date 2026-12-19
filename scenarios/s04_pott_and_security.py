@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import numpy as np
 from common import RES, r, save_json
 
 from gridprot.power.network import Fault
