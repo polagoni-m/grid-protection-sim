@@ -240,6 +240,7 @@ class LineIED:
         brk = sc.breakers[(self.branch, self.bus)]
         if self.trip and not brk.closed and i_max < 0.02:
             self.trip = False
+            sc.soe.log(t, self.name, "trip reset", "breaker open, no current")
         if self.pub is not None:
             if self.pub.update(t, self.dataset()):
                 sc.soe.log(t, self.name, "GOOSE publish",

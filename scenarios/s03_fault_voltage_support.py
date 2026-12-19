@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from common import C_BASE, C_MAIN, RES, r, save_json, savefig
 
+from gridprot.comms.feed import build_feed, save_feed
 from gridprot.power.network import Fault
 from gridprot.study import run_case
 
@@ -54,6 +55,8 @@ def main():
             d["vdc_min"] = r(run.tr["st_vdc"].min())
             d["vdc_max"] = r(run.tr["st_vdc"].max())
         soe.to_csv(RES / ("s03_soe_statcom.csv" if k else "s03_soe_nostatcom.csv"))
+        if k:  # data feed for the DNP3 / MMS demos
+            save_feed(build_feed(run), RES / "s03_scada_feed.csv")
         out["with_statcom" if k else "without_statcom"] = d
     save_json("fault_voltage_support.json", out)
 
