@@ -48,6 +48,7 @@ class StatcomParams:
     pll_zeta: float = 0.707
     x_th: float = 0.107  # Thevenin reactance at bus 5 behind X'd (computed, see results/system.json) [pu]
     enabled: bool = True
+    iq_ref_fixed: float | None = None  # open the voltage loop and command iq directly (tests)
 
     # derived gains -------------------------------------------------------
     @property
@@ -157,6 +158,9 @@ def deriv(p: StatcomParams, x: np.ndarray, v_pcc: complex, v_ref: float, dx: np.
     else:
         iq_ref = 0.0
         dx[XVAC] = 0.0
+    if p.iq_ref_fixed is not None:
+        iq_ref = p.iq_ref_fixed
+        dx[XVAC] = 0.0
     iq_ref = min(max(iq_ref, -p.i_max), p.i_max)
     # DC voltage loop
     e_dc = 1.0 - vdc
@@ -194,3 +198,21 @@ def deriv(p: StatcomParams, x: np.ndarray, v_pcc: complex, v_ref: float, dx: np.
     s = v_pcc * i.conjugate()
     return StatcomOut(i=i, iq_ref=iq_ref, id_ref=id_ref, iq=iq, id=id_, q=s.imag, p=s.real, vm=vm, vdc=vdc,
                       limited=bool(limited))
+
+
+def stiff_grid_step(p: StatcomParams, iq_step: float, t_end: float = 0.05, dt: float = 5e-6,
+                    v_grid: complex = 1.0 + 0j) -> tuple[np.ndarray, np.ndarray]:
+    """Inner current loop alone on an ideal (stiff) grid: iq_ref steps from 0 to iq_step at t = 0."""
+    x, _ = init_states(p, v_grid)
+    q = StatcomParams(**{**p.__dict__, "iq_ref_fixed": iq_step})
+    n = int(round(t_end / dt))
+    t = np.arange(n) * dt
+    iq = np.zeros(n)
+    k1 = np.zeros_like(x)
+    k2 = np.zeros_like(x)
+    for k in range(n):
+        out = deriv(q, x, v_grid, abs(v_grid), k1)
+        iq[k] = out.iq
+        deriv(q, x + dt * k1, v_grid, abs(v_grid), k2)
+        x = x + 0.5 * dt * (k1 + k2)
+    return t, iq
