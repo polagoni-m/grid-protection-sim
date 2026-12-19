@@ -46,7 +46,7 @@ class StatcomParams:
     wc_dc: float = 60.0  # DC-voltage loop crossover target [rad/s]
     pll_wn: float = 2 * np.pi * 20.0  # PLL natural frequency [rad/s]
     pll_zeta: float = 0.707
-    x_th: float = 0.10  # grid Thevenin reactance used for the AC-voltage loop design [pu]
+    x_th: float = 0.107  # Thevenin reactance at bus 5 behind X'd (computed, see results/system.json) [pu]
     enabled: bool = True
 
     # derived gains -------------------------------------------------------
@@ -102,7 +102,7 @@ def init_states(p: StatcomParams, v_pcc: complex) -> tuple[np.ndarray, float]:
     vc = v_pcc + complex(p.r, p.x) * i
     vc_pll = vc * np.exp(-1j * th)
     # PI integrator holds the part of vc not covered by the feed-forward + decoupling
-    xi = vc_pll - abs(v_pcc) - 1j * p.x * i_pll
+    xi = vc_pll - abs(v_pcc) - 1j * p.x * i_pll  # v_pll = |v_pcc| at alignment
     x[[I_R, I_I]] = i.real, i.imag
     x[[XI_R, XI_I]] = xi.real, xi.imag
     x[[VC_R, VC_I]] = vc.real, vc.imag
@@ -171,7 +171,8 @@ def deriv(p: StatcomParams, x: np.ndarray, v_pcc: complex, v_ref: float, dx: np.
     # inner current loop (PLL frame)
     i_ref = complex(id_ref, -iq_ref)
     e_i = i_ref - i_pll
-    v_cmd = abs(v_pcc) + 1j * p.x * i_pll + p.kp_i * e_i + complex(x[XI_R], x[XI_I])
+    # feed-forward of the full measured PCC voltage vector (d and q) makes phase jumps transparent
+    v_cmd = v_pll + 1j * p.x * i_pll + p.kp_i * e_i + complex(x[XI_R], x[XI_I])
     v_lim = p.vac_per_vdc * max(vdc, 0.0)
     xi_dot = p.ki_i * e_i
     if abs(v_cmd) > v_lim:
