@@ -5,6 +5,10 @@ description = "Simulated transmission protection and control: STATCOM, relays, I
 license = { text = "MIT" }
 requires-python = ">=3.11"
 
+[project.optional-dependencies]
+# libiec61850 (GPLv3), optional: MMS study and independent GOOSE decoder only
+iec61850 = ["pyiec61850==1.5.2a1"]
+
 [tool.setuptools.packages.find]
 include = ["gridprot*"]
 

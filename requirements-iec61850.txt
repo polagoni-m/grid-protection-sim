@@ -1,0 +1,4 @@
+# Optional: libiec61850 (MZ Automation, GPLv3) through its PyPI wheel. Used only for the MMS study
+# (s10) and as an independent GOOSE decoder (s09, tests). It is installed separately, never vendored or
+# redistributed with this MIT-licensed repository; without it those parts are skipped.
+pyiec61850==1.5.2a1

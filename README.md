@@ -35,7 +35,7 @@ flowchart LR
 | Faults | 3-phase, SLG, LL via sequence-network fault shunt | closed-form SLG current 3V/(Z1+Z2+Z0) |
 | Relays | 21 mho (6 loops, memory polarised), POTT, 51N (IEC 60255-151), 27, 50BF, full-cycle DFT | IEC formulas, static reach sweep |
 | GOOSE | own ASN.1 BER encoder/decoder, retransmission state machine, pcap writer | every simulated frame parsed by libiec61850 |
-| MMS | libiec61850 1.5.2 server/client (PyPI wheel `pyiec61850`) | directory vs SCD file |
+| MMS | libiec61850 1.5.2 server/client (optional PyPI wheel `pyiec61850`, GPLv3) | directory vs SCD file |
 | SCL | SCD writer/reader from one data-model description | consistency tests |
 | DNP3 | own link (CRC per block) / transport / application codec, TCP outstation + master | CRC-16/DNP check value, published frame, bit-flip test, SOE match |
 
@@ -46,8 +46,9 @@ Linux (tested on Ubuntu 24.04 under WSL2), Python 3.12:
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
+pip install -r requirements-iec61850.txt              # optional: libiec61850 (GPLv3), see below
 PYTHONPATH=. pytest -q                              # unit, regression and results checks
-cd scenarios && PYTHONPATH=.. python run_all.py     # all studies, about 4 minutes
+cd scenarios && PYTHONPATH=.. python run_all.py     # all studies, 2-4 minutes
 ```
 
 The GOOSE/MMS/DNP3 studies (`s09`-`s11`) use local ports 10102-10103, 20020, 30101-30102 on 127.0.0.1.
@@ -179,8 +180,14 @@ GOOSE on raw Ethernet captured with tshark.
 
 ## Third-party software
 
-numpy, scipy, matplotlib, python-control, PYPOWER (test oracle), libiec61850 via the `pyiec61850` wheel
-(GPLv3, installed as a dependency, not redistributed), pytest, ruff.
+numpy, scipy, matplotlib, python-control, PYPOWER (test oracle), pytest, ruff.
+
+libiec61850 (MZ Automation, **GPLv3**) is an **optional** dependency, installed from PyPI as the
+`pyiec61850` wheel (`requirements-iec61850.txt` or the `iec61850` extra in `pyproject.toml`). No
+libiec61850 code is copied into this repository; `gridprot` imports it lazily, only in
+`gridprot/comms/mms/server.py` (MMS servers/client for `s10_mms.py`) and
+`gridprot/comms/goose/libiec_check.py` (independent decoder of our GOOSE frames). Without it the
+libiec61850 tests are skipped, `run_all.py` skips the MMS study and `s09` records the cross-check as skipped.
 
 ## License
 
