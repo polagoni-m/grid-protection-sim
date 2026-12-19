@@ -64,7 +64,7 @@ class SOE:
 
     def to_csv(self, path: str | Path):
         with open(path, "w", newline="") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(["t_ms", "source", "event", "detail"])
             for t, s, e, d in self.rows:
                 w.writerow([f"{t * 1000:.3f}", s, e, d])

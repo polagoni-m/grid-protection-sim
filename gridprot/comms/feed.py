@@ -41,7 +41,7 @@ def build_feed(run, dt: float = 0.002) -> dict:
 def save_feed(cols: dict, path: str | Path):
     keys = list(cols)
     with open(path, "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(keys)
         for k in range(len(cols["t"])):
             w.writerow([f"{cols[c][k]:.6g}" for c in keys])
