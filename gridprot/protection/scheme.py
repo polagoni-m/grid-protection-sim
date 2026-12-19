@@ -197,8 +197,8 @@ class LineIED:
             self.scheme.breakers[(self.branch, self.bus)].trip(t, self.name + " " + why)
             self.bf.start(t)
 
-    def process(self, t: float, v: np.ndarray, i: np.ndarray, v1mem: complex):
-        sc = self.scheme
+    def zones(self, v: np.ndarray, i: np.ndarray, v1mem: complex) -> tuple[bool, bool, list]:
+        """Stateless zone-1/zone-2 decision for phase voltages v, line currents i (pu phasors)."""
         loops = loop_quantities(v[0], v[1], v[2], i[0], i[1], i[2], self.k0)
         i_res = abs(i[0] + i[1] + i[2])
         z1 = z2 = False
@@ -210,6 +210,12 @@ class LineIED:
                 z2 = True
                 if mho_operates(self.zr1, vl, il, pol):
                     z1 = True
+        return z1, z2, loops
+
+    def process(self, t: float, v: np.ndarray, i: np.ndarray, v1mem: complex):
+        sc = self.scheme
+        z1, z2, loops = self.zones(v, i, v1mem)
+        i_res = abs(i[0] + i[1] + i[2])
         # record AG / AB apparent impedance for plots
         vl, il = loops[0]
         if abs(il) > 1e-3:

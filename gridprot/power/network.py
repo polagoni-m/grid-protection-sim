@@ -136,7 +136,7 @@ class Network:
             ysh = 1j * br.b / 2
             if f is not None and f.branch == br.name:
                 fn = self.n_bus
-                m = f.m
+                m = min(max(f.m, 1e-4), 1 - 1e-4)  # keep both line sections non-zero
                 parts = [(br.f - 1, fn, m, fo), (fn, br.t - 1, 1 - m, to)]
                 for k, (a, b, frac, is_open) in enumerate(parts):
                     if not is_open:
