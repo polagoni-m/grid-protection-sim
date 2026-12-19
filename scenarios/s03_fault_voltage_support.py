@@ -39,6 +39,7 @@ def main():
             "cleared_ms": r((t_open - T_F) * 1e3, 2),
             "v5_during_fault_min": r(v[(t > T_F) & (t < t_open), 4].min()),
             "v5_post_clear_min": r(v[post, 4].min()),
+            "v5_post_clear_max": r(v[post, 4].max()),
             "v5_post_clear_at_0p5s": r(v[np.searchsorted(t, t_open + 0.5), 4]),
             "v5_final_3s": r(v[-1, 4]),
             "v5_time_below_0p9_after_clear_ms": r(time_below(t, v[:, 4], 0.9, t_open) * 1e3, 1),
