@@ -45,7 +45,7 @@ class StatcomParams:
     wc_dc: float = 60.0  # DC-voltage loop crossover target [rad/s]
     pll_wn: float = 2 * np.pi * 20.0  # PLL natural frequency [rad/s]
     pll_zeta: float = 0.707
-    x_th: float = 0.107  # Thevenin reactance at bus 5 behind X'd (computed, see results/system.json) [pu]
+    x_th: float = 0.107  # Thevenin reactance at bus 5 behind X'd: Im(Z_th), |Z_th| in results/powerflow.json [pu]
     enabled: bool = True
     iq_ref_fixed: float | None = None  # open the voltage loop and command iq directly (tests)
 
