@@ -1,0 +1,35 @@
+{
+  "transport": "TCP 127.0.0.1, outstation and master in separate processes",
+  "points": {
+    "binary_inputs": 24,
+    "analog_inputs": 12
+  },
+  "event_poll_period_ms": 50.0,
+  "binary_transitions_in_feed": 6,
+  "binary_events_received": 6,
+  "binary_events_match_feed_exactly": true,
+  "analog_events_generated": 553,
+  "analog_events_received": 553,
+  "final_static_values_match": true,
+  "event_polls": 73,
+  "poll_rtt_ms": {
+    "median": 0.605,
+    "p99": 4.361,
+    "max": 4.501
+  },
+  "event_latency_bi_ms": {
+    "median": 42.09,
+    "max": 43.85
+  },
+  "event_latency_ai_ms": {
+    "median": 25.93,
+    "max": 54.17
+  },
+  "outstation_stats": {
+    "requests": 127,
+    "responses": 75,
+    "confirms": 51,
+    "events_generated": 559
+  },
+  "restart_iin_cleared": true
+}

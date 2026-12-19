@@ -1,0 +1,138 @@
+{
+  "gains": {
+    "kp_i": 0.09947,
+    "ki_i": 1.25,
+    "ki_v": 437.96,
+    "kp_dc": 1.2,
+    "ki_dc": 14.4,
+    "kp_pll": 177.69,
+    "ki_pll": 15791.4
+  },
+  "margins": [
+    {
+      "loop": "inner current (lag delay)",
+      "crossover_hz": 39.74,
+      "phase_margin_deg": 87.1,
+      "gain_margin_db": "inf",
+      "closed_loop_bw_hz": 41.94
+    },
+    {
+      "loop": "inner current (Pade 1.5 Td)",
+      "crossover_hz": 39.79,
+      "phase_margin_deg": 85.7,
+      "gain_margin_db": 26.5,
+      "closed_loop_bw_hz": 43.27
+    },
+    {
+      "loop": "AC voltage (design X_th)",
+      "crossover_hz": 9.11,
+      "phase_margin_deg": 67.1,
+      "gain_margin_db": 22.1,
+      "closed_loop_bw_hz": 14.88
+    },
+    {
+      "loop": "AC voltage (Pade 1.5 Td)",
+      "crossover_hz": 9.12,
+      "phase_margin_deg": 67.0,
+      "gain_margin_db": 21.5,
+      "closed_loop_bw_hz": 14.98
+    },
+    {
+      "loop": "DC voltage",
+      "crossover_hz": 9.5,
+      "phase_margin_deg": 65.2,
+      "gain_margin_db": 38.0,
+      "closed_loop_bw_hz": 14.27
+    },
+    {
+      "loop": "PLL",
+      "crossover_hz": 31.07,
+      "phase_margin_deg": 65.5,
+      "gain_margin_db": "inf",
+      "closed_loop_bw_hz": 41.23
+    }
+  ],
+  "voltage_loop_vs_grid_strength": [
+    {
+      "x_th_pu": 0.05,
+      "scr": 20.0,
+      "crossover_hz": 5.48,
+      "phase_margin_deg": 77.3
+    },
+    {
+      "x_th_pu": 0.08,
+      "scr": 12.5,
+      "crossover_hz": 7.43,
+      "phase_margin_deg": 71.7
+    },
+    {
+      "x_th_pu": 0.107,
+      "scr": 9.35,
+      "crossover_hz": 9.11,
+      "phase_margin_deg": 67.1
+    },
+    {
+      "x_th_pu": 0.15,
+      "scr": 6.67,
+      "crossover_hz": 11.62,
+      "phase_margin_deg": 60.2
+    },
+    {
+      "x_th_pu": 0.2,
+      "scr": 5.0,
+      "crossover_hz": 14.3,
+      "phase_margin_deg": 53.0
+    },
+    {
+      "x_th_pu": 0.3,
+      "scr": 3.33,
+      "crossover_hz": 18.94,
+      "phase_margin_deg": 41.3
+    }
+  ],
+  "inner_step_stiff_grid": {
+    "iq_step_pu": 0.5,
+    "t63_ms": 4.02,
+    "t90_ms": 8.93,
+    "design_tau_i_ms": 4.0,
+    "linear_model_t63_ms": 4.01,
+    "max_abs_diff_vs_linear_pu": 0.0014
+  },
+  "vref_injection_full_sim": [
+    {
+      "f_hz": 2.0,
+      "sim_gain_db": -1.97,
+      "sim_phase_deg": -13.1,
+      "linear_gain_db": -2.18,
+      "linear_phase_deg": -12.7
+    },
+    {
+      "f_hz": 5.0,
+      "sim_gain_db": -2.09,
+      "sim_phase_deg": -31.2,
+      "linear_gain_db": -2.35,
+      "linear_phase_deg": -32.0
+    },
+    {
+      "f_hz": 10.0,
+      "sim_gain_db": -2.81,
+      "sim_phase_deg": -64.1,
+      "linear_gain_db": -3.26,
+      "linear_phase_deg": -65.3
+    },
+    {
+      "f_hz": 20.0,
+      "sim_gain_db": -7.42,
+      "sim_phase_deg": -125.1,
+      "linear_gain_db": -8.07,
+      "linear_phase_deg": -123.5
+    },
+    {
+      "f_hz": 40.0,
+      "sim_gain_db": -19.03,
+      "sim_phase_deg": 176.5,
+      "linear_gain_db": -19.3,
+      "linear_phase_deg": 179.7
+    }
+  ]
+}

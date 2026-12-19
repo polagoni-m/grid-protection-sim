@@ -1,0 +1,149 @@
+{
+  "z_base_ohm": 529.0,
+  "i_base_a": 251.0,
+  "rf_ohm_high": 10.0,
+  "zone1_reach_pct": {
+    "IED_L45_B4|3ph|0": 79.0,
+    "IED_L45_B4|slg|0": 79.0,
+    "IED_L45_B4|slg|10ohm": 74.0,
+    "IED_L45_B4|ll|0": 79.0,
+    "IED_L45_B4|ll|10ohm": 75.0,
+    "IED_L45_B5|3ph|0": 78.0,
+    "IED_L45_B5|slg|0": 79.0,
+    "IED_L45_B5|slg|10ohm": 57.0,
+    "IED_L45_B5|ll|0": 79.0,
+    "IED_L45_B5|ll|10ohm": 65.0,
+    "IED_L46_B4|3ph|0": 79.0,
+    "IED_L46_B4|slg|0": 79.0,
+    "IED_L46_B4|slg|10ohm": 74.0,
+    "IED_L46_B4|ll|0": 79.0,
+    "IED_L46_B4|ll|10ohm": 75.0,
+    "IED_L46_B6|3ph|0": 78.0,
+    "IED_L46_B6|slg|0": 79.0,
+    "IED_L46_B6|slg|10ohm": 58.0,
+    "IED_L46_B6|ll|0": 79.0,
+    "IED_L46_B6|ll|10ohm": 65.0,
+    "IED_L57_B5|3ph|0": 78.0,
+    "IED_L57_B5|slg|0": 78.0,
+    "IED_L57_B5|slg|10ohm": 69.0,
+    "IED_L57_B5|ll|0": 78.0,
+    "IED_L57_B5|ll|10ohm": 72.0,
+    "IED_L57_B7|3ph|0": 78.0,
+    "IED_L57_B7|slg|0": 78.0,
+    "IED_L57_B7|slg|10ohm": 76.0,
+    "IED_L57_B7|ll|0": 78.0,
+    "IED_L57_B7|ll|10ohm": 76.0,
+    "IED_L69_B6|3ph|0": 78.0,
+    "IED_L69_B6|slg|0": 78.0,
+    "IED_L69_B6|slg|10ohm": 70.0,
+    "IED_L69_B6|ll|0": 78.0,
+    "IED_L69_B6|ll|10ohm": 73.0,
+    "IED_L69_B9|3ph|0": 78.0,
+    "IED_L69_B9|slg|0": 78.0,
+    "IED_L69_B9|slg|10ohm": 75.0,
+    "IED_L69_B9|ll|0": 78.0,
+    "IED_L69_B9|ll|10ohm": 75.0,
+    "IED_L78_B7|3ph|0": 79.0,
+    "IED_L78_B7|slg|0": 79.0,
+    "IED_L78_B7|slg|10ohm": 73.0,
+    "IED_L78_B7|ll|0": 79.0,
+    "IED_L78_B7|ll|10ohm": 74.0,
+    "IED_L78_B8|3ph|0": 78.0,
+    "IED_L78_B8|slg|0": 79.0,
+    "IED_L78_B8|slg|10ohm": 59.0,
+    "IED_L78_B8|ll|0": 79.0,
+    "IED_L78_B8|ll|10ohm": 67.0,
+    "IED_L89_B8|3ph|0": 78.0,
+    "IED_L89_B8|slg|0": 79.0,
+    "IED_L89_B8|slg|10ohm": 67.0,
+    "IED_L89_B8|ll|0": 79.0,
+    "IED_L89_B8|ll|10ohm": 73.0,
+    "IED_L89_B9|3ph|0": 79.0,
+    "IED_L89_B9|slg|0": 79.0,
+    "IED_L89_B9|slg|10ohm": 73.0,
+    "IED_L89_B9|ll|0": 79.0,
+    "IED_L89_B9|ll|10ohm": 74.0
+  },
+  "zone1_reach_bolted_min_max_pct": [
+    78.0,
+    79.0
+  ],
+  "zone1_reach_10ohm_min_max_pct": [
+    57.0,
+    76.0
+  ],
+  "security_relay_evaluations": 1080,
+  "zone1_operations_for_external_faults": [],
+  "zone2_misses_at_99pct_of_own_line": [],
+  "load_encroachment": {
+    "load_x1.0": {
+      "min_ratio_zload_to_zone2_reach": 5.92,
+      "zone2_operations": 0
+    },
+    "load_x1.5": {
+      "min_ratio_zload_to_zone2_reach": 4.7,
+      "zone2_operations": 0
+    }
+  },
+  "statcom_infeed_L45_B4": {
+    "3ph|iq=0.0": {
+      "zone2_reach_into_L57_pct": 8.0,
+      "apparent_z_at_bus5_pu": [
+        0.0118,
+        0.0859
+      ]
+    },
+    "3ph|iq=1.0": {
+      "zone2_reach_into_L57_pct": 8.0,
+      "apparent_z_at_bus5_pu": [
+        0.0118,
+        0.0858
+      ]
+    },
+    "slg|iq=0.0": {
+      "zone2_reach_into_L57_pct": 10.0,
+      "apparent_z_at_bus5_pu": [
+        0.0111,
+        0.0857
+      ]
+    },
+    "slg|iq=1.0": {
+      "zone2_reach_into_L57_pct": 8.0,
+      "apparent_z_at_bus5_pu": [
+        0.0112,
+        0.0857
+      ]
+    }
+  },
+  "coordination_51N": {
+    "curve": "IEC standard inverse",
+    "primary": {
+      "ied": "IED_L46_B6",
+      "pickup_3i0_pu": 0.2,
+      "tms": 0.1
+    },
+    "backup": {
+      "ied": "IED_L69_B9",
+      "pickup_3i0_pu": 0.2,
+      "tms_selected": 0.25
+    },
+    "cti_required_s": 0.3,
+    "min_cti_s": 0.396,
+    "primary_3i0_range_a": [
+      249.0,
+      592.0
+    ],
+    "backup_3i0_range_a": [
+      267.0,
+      634.0
+    ],
+    "primary_time_range_s": [
+      0.277,
+      0.43
+    ],
+    "backup_time_range_s": [
+      0.673,
+      1.031
+    ]
+  }
+}

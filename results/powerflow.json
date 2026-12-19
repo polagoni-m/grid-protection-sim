@@ -1,0 +1,125 @@
+{
+  "nr_iterations": 5,
+  "nr_mismatch": 1.8485213360008856e-14,
+  "pypower_converged": true,
+  "max_abs_dv_vs_published_pu": 0.0004,
+  "max_abs_dangle_vs_published_deg": 0.035,
+  "max_abs_dv_vs_pypower_pu": 4.44e-16,
+  "max_abs_dangle_vs_pypower_deg": 9.99e-15,
+  "buses": [
+    {
+      "bus": 1,
+      "vm": 1.04,
+      "va_deg": 0.0,
+      "vm_published": 1.04,
+      "va_published": 0.0,
+      "vm_pypower": 1.04,
+      "va_pypower": 0.0
+    },
+    {
+      "bus": 2,
+      "vm": 1.025,
+      "va_deg": 9.28,
+      "vm_published": 1.025,
+      "va_published": 9.3,
+      "vm_pypower": 1.025,
+      "va_pypower": 9.28
+    },
+    {
+      "bus": 3,
+      "vm": 1.025,
+      "va_deg": 4.665,
+      "vm_published": 1.025,
+      "va_published": 4.7,
+      "vm_pypower": 1.025,
+      "va_pypower": 4.665
+    },
+    {
+      "bus": 4,
+      "vm": 1.0258,
+      "va_deg": -2.217,
+      "vm_published": 1.026,
+      "va_published": -2.2,
+      "vm_pypower": 1.0258,
+      "va_pypower": -2.217
+    },
+    {
+      "bus": 5,
+      "vm": 0.9956,
+      "va_deg": -3.989,
+      "vm_published": 0.996,
+      "va_published": -4.0,
+      "vm_pypower": 0.9956,
+      "va_pypower": -3.989
+    },
+    {
+      "bus": 6,
+      "vm": 1.0127,
+      "va_deg": -3.687,
+      "vm_published": 1.013,
+      "va_published": -3.7,
+      "vm_pypower": 1.0127,
+      "va_pypower": -3.687
+    },
+    {
+      "bus": 7,
+      "vm": 1.0258,
+      "va_deg": 3.72,
+      "vm_published": 1.026,
+      "va_published": 3.7,
+      "vm_pypower": 1.0258,
+      "va_pypower": 3.72
+    },
+    {
+      "bus": 8,
+      "vm": 1.0159,
+      "va_deg": 0.728,
+      "vm_published": 1.016,
+      "va_published": 0.7,
+      "vm_pypower": 1.0159,
+      "va_pypower": 0.728
+    },
+    {
+      "bus": 9,
+      "vm": 1.0324,
+      "va_deg": 1.967,
+      "vm_published": 1.032,
+      "va_published": 2.0,
+      "vm_pypower": 1.0324,
+      "va_pypower": 1.967
+    }
+  ],
+  "generators": {
+    "1": {
+      "p": 0.7164,
+      "q": 0.2705,
+      "p_published": 0.716,
+      "q_published": 0.27
+    },
+    "2": {
+      "p": 1.63,
+      "q": 0.0665,
+      "p_published": 1.63,
+      "q_published": 0.067
+    },
+    "3": {
+      "p": 0.85,
+      "q": -0.1086,
+      "p_published": 0.85,
+      "q_published": -0.109
+    }
+  },
+  "thevenin_z_behind_xdp_pu": {
+    "1": 0.0499,
+    "2": 0.0809,
+    "3": 0.1039,
+    "4": 0.0774,
+    "5": 0.1109,
+    "6": 0.12,
+    "7": 0.0928,
+    "8": 0.1132,
+    "9": 0.1048
+  },
+  "bus5_short_circuit_mva": 901.7,
+  "bus5_scr_vs_100mva_statcom": 9.02
+}

@@ -1,0 +1,89 @@
+{
+  "transport": "GOOSE Ethernet frames as UDP payloads on 127.0.0.1 (no raw Ethernet without root)",
+  "events": 400,
+  "event_spacing_ms": 25.0,
+  "subscribers": 2,
+  "per_subscriber": {
+    "30101": {
+      "frames_received": 1606,
+      "frames_sent": 1606,
+      "frames_lost": 0,
+      "state_changes_decoded": 400,
+      "latency_ms": {
+        "median": 0.269,
+        "p99": 3.043,
+        "max": 5.692
+      },
+      "retx_gaps_ms_after_last_event": [
+        1.72,
+        3.96,
+        8.68,
+        16.25,
+        34.66,
+        64.21,
+        129.46,
+        256.42,
+        512.48,
+        1000.01
+      ]
+    },
+    "30102": {
+      "frames_received": 1606,
+      "frames_sent": 1606,
+      "frames_lost": 0,
+      "state_changes_decoded": 400,
+      "latency_ms": {
+        "median": 0.295,
+        "p99": 4.026,
+        "max": 6.669
+      },
+      "retx_gaps_ms_after_last_event": [
+        2.35,
+        3.94,
+        8.71,
+        16.24,
+        34.56,
+        64.27,
+        128.13,
+        256.74,
+        513.78,
+        999.75
+      ]
+    }
+  },
+  "nominal_gaps_ms": [
+    2.0,
+    4.0,
+    8.0,
+    16.0,
+    32.0,
+    64.0,
+    128.0,
+    256.0,
+    512.0,
+    1000.0
+  ],
+  "tal_ms_after_last_event": [
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024,
+    2000,
+    2000
+  ],
+  "libiec61850_check": {
+    "pcaps": [
+      "s03_goose.pcap",
+      "s03_goose_nostatcom.pcap",
+      "s04_pott_goose.pcap",
+      "s05_bf_goose.pcap"
+    ],
+    "frames": 306,
+    "frames_agree": 306
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "fault": "SLG phase A, L78, 10 % from bus 8; 52_L78_B8 stuck",
+  "trip_B8_ms": 13.54,
+  "bf_operate_ms": 163.54,
+  "bf_goose_rx_at_L89_B8_ms": 166.56,
+  "open_52_L89_B8_ms": 216.56,
+  "open_52_L78_B7_ms": 63.54,
+  "fault_isolated_ms": 216.56,
+  "stuck_breaker_opened": false,
+  "goose_frames": 92,
+  "v8_final_pu": 0.0
+}

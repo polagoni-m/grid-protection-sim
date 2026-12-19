@@ -1,0 +1,114 @@
+{
+  "slg_L57_90pct_pott": {
+    "trips": {
+      "IED_L57_B7": [
+        6.25,
+        "21 zone 1"
+      ],
+      "IED_L57_B5": [
+        13.54,
+        "21 POTT (zone 2 + permissive)"
+      ]
+    },
+    "open_ms": {
+      "B5": 63.54,
+      "B7": 56.25
+    },
+    "cleared_ms": 63.54
+  },
+  "slg_L57_90pct_step_distance": {
+    "trips": {
+      "IED_L57_B7": [
+        6.25,
+        "21 zone 1"
+      ],
+      "IED_L57_B5": [
+        313.54,
+        "21 zone 2 (time-delayed)"
+      ]
+    },
+    "open_ms": {
+      "B5": 363.54,
+      "B7": 56.25
+    },
+    "cleared_ms": 363.54
+  },
+  "pott_speedup_ms": 300.0,
+  "goose_retx_stnum": 5,
+  "goose_retx_gaps_ms_after_event": [
+    2.031,
+    4.01,
+    8.021,
+    16.042,
+    32.031,
+    64.01,
+    128.021,
+    256.042
+  ],
+  "goose_tal_ms_after_event": [
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024
+  ],
+  "ll_L57_50pct": {
+    "trips": {
+      "IED_L57_B5": [
+        13.54,
+        "21 POTT (zone 2 + permissive)"
+      ],
+      "IED_L57_B7": [
+        14.58,
+        "21 zone 1"
+      ]
+    },
+    "open_ms": {
+      "B5": 63.54,
+      "B7": 64.58
+    },
+    "cleared_ms": 64.58
+  },
+  "slg_L78_50pct": {
+    "trips": {
+      "IED_L78_B7": [
+        13.54,
+        "21 zone 1"
+      ],
+      "IED_L78_B8": [
+        13.54,
+        "21 POTT (zone 2 + permissive)"
+      ]
+    },
+    "open_ms": {
+      "B7": 63.54,
+      "B8": 63.54
+    },
+    "cleared_ms": 63.54,
+    "unwanted_trips": [],
+    "z2_pickups_other_lines": []
+  },
+  "slg_L46_50pct": {
+    "trips": {
+      "IED_L46_B6": [
+        12.5,
+        "21 POTT (zone 2 + permissive)"
+      ],
+      "IED_L46_B4": [
+        13.54,
+        "21 zone 1"
+      ]
+    },
+    "open_ms": {
+      "B4": 63.54,
+      "B6": 62.5
+    },
+    "cleared_ms": 63.54,
+    "unwanted_trips": [],
+    "z2_pickups_other_lines": []
+  }
+}

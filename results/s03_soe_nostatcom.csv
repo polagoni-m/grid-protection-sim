@@ -1,0 +1,25 @@
+t_ms,source,event,detail
+109.375,IED_L57_B5,Z2 pickup,
+109.375,IED_L57_B5,GOOSE publish,stNum=2 Tr=False ProTx=True BF=False
+111.458,IED_L57_B7,Z2 pickup,
+111.458,IED_L57_B7,GOOSE publish,stNum=2 Tr=False ProTx=True BF=False
+112.396,IED_L57_B7,GOOSE rx permissive,True (stNum=2)
+112.500,IED_L57_B5,trip,21 zone 1
+112.500,52_L57_B5,open command,IED_L57_B5 21 zone 1
+112.500,IED_L57_B5,GOOSE publish,stNum=3 Tr=True ProTx=True BF=False
+112.500,IED_L57_B7,trip,21 POTT (zone 2 + permissive)
+112.500,52_L57_B7,open command,IED_L57_B7 21 POTT (zone 2 + permissive)
+112.500,IED_L57_B7,GOOSE publish,stNum=3 Tr=True ProTx=True BF=False
+114.479,IED_L57_B5,GOOSE rx permissive,True (stNum=2)
+162.500,52_L57_B5,open,
+162.500,52_L57_B7,open,
+166.667,IED_L57_B7,Z2 dropout,
+166.667,IED_L57_B7,GOOSE publish,stNum=4 Tr=True ProTx=False BF=False
+168.750,IED_L57_B5,Z2 dropout,
+168.750,IED_L57_B5,GOOSE publish,stNum=4 Tr=True ProTx=False BF=False
+169.688,IED_L57_B5,GOOSE rx permissive,False (stNum=4)
+171.771,IED_L57_B7,GOOSE rx permissive,False (stNum=4)
+178.125,IED_L57_B5,trip reset,"breaker open, no current"
+178.125,IED_L57_B5,GOOSE publish,stNum=5 Tr=False ProTx=False BF=False
+178.125,IED_L57_B7,trip reset,"breaker open, no current"
+178.125,IED_L57_B7,GOOSE publish,stNum=5 Tr=False ProTx=False BF=False

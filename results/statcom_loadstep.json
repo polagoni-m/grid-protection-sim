@@ -1,0 +1,32 @@
+{
+  "load_step_pu": [
+    0.6,
+    0.4
+  ],
+  "t_step_s": 0.1,
+  "without_statcom": {
+    "v5_pre": 0.9956,
+    "v5_min": 0.9322,
+    "v5_at_0p5s_after": 0.9325,
+    "v5_final_2s": 0.9519
+  },
+  "with_statcom": {
+    "v5_pre": 0.9956,
+    "v5_min": 0.935,
+    "v5_at_0p5s_after": 0.9826,
+    "v5_final_2s": 0.9831,
+    "v5_recovery_0p5pct_ms": 31.2,
+    "iq_response": {
+      "y0": 0.0,
+      "yf": 0.425,
+      "t10_ms": 8.333,
+      "t90_ms": 29.167,
+      "rise_10_90_ms": 20.833,
+      "settle_ms": 178.125,
+      "overshoot_pct": 7.125
+    },
+    "iq_final_pu": 0.416,
+    "vdc_min": 0.9961,
+    "vdc_max": 1.0041
+  }
+}

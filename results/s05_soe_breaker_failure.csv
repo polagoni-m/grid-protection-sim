@@ -1,0 +1,46 @@
+t_ms,source,event,detail
+110.417,IED_L78_B8,Z2 pickup,
+110.417,IED_L78_B8,GOOSE publish,stNum=2 Tr=False ProTx=True BF=False
+113.438,IED_L78_B7,GOOSE rx permissive,True (stNum=2)
+113.542,IED_L78_B7,Z2 pickup,
+113.542,IED_L78_B7,trip,21 POTT (zone 2 + permissive)
+113.542,52_L78_B7,open command,IED_L78_B7 21 POTT (zone 2 + permissive)
+113.542,IED_L78_B7,GOOSE publish,stNum=2 Tr=True ProTx=True BF=False
+113.542,IED_L78_B8,trip,21 zone 1
+113.542,52_L78_B8,open command,IED_L78_B8 21 zone 1
+113.542,52_L78_B8,stuck (fails to open),test condition
+113.542,IED_L78_B8,GOOSE publish,stNum=3 Tr=True ProTx=True BF=False
+114.583,IED_L89_B9,Z2 pickup,
+114.583,IED_L89_B9,GOOSE publish,stNum=2 Tr=False ProTx=True BF=False
+116.563,IED_L78_B8,GOOSE rx permissive,True (stNum=2)
+117.604,IED_L89_B8,GOOSE rx permissive,True (stNum=2)
+163.542,52_L78_B7,open,
+165.625,IED_L78_B7,Z2 dropout,
+165.625,IED_L78_B7,GOOSE publish,stNum=3 Tr=True ProTx=False BF=False
+168.646,IED_L78_B8,GOOSE rx permissive,False (stNum=3)
+179.167,IED_L78_B7,trip reset,"breaker open, no current"
+179.167,IED_L78_B7,GOOSE publish,stNum=4 Tr=False ProTx=False BF=False
+263.542,IED_L78_B8,50BF operate,breaker failed to clear
+263.542,IED_L78_B8,GOOSE publish,stNum=4 Tr=True ProTx=True BF=True
+266.563,IED_L78_B7,GOOSE rx remote 50BF,stNum=4
+266.563,IED_L78_B7,trip,direct transfer trip (remote 50BF)
+266.563,IED_L89_B8,GOOSE rx bus 50BF,from IED_L78_B8 stNum=4
+266.563,IED_L89_B8,trip,50BF transfer from IED_L78_B8
+266.563,52_L89_B8,open command,IED_L89_B8 50BF transfer from IED_L78_B8
+266.667,IED_L78_B7,trip reset,"breaker open, no current"
+266.667,IED_L89_B8,GOOSE publish,stNum=2 Tr=True ProTx=False BF=False
+316.562,52_L89_B8,open,
+317.708,IED_L89_B9,Z2 dropout,
+317.708,IED_L89_B9,GOOSE publish,stNum=3 Tr=False ProTx=False BF=False
+320.729,IED_L89_B8,GOOSE rx permissive,False (stNum=3)
+331.250,IED_L78_B8,Z2 dropout,
+331.250,IED_L78_B8,GOOSE publish,stNum=5 Tr=True ProTx=False BF=True
+332.292,IED_L89_B8,trip reset,"breaker open, no current"
+332.292,IED_L89_B8,GOOSE publish,stNum=3 Tr=False ProTx=False BF=False
+334.271,IED_L78_B7,GOOSE rx permissive,False (stNum=5)
+334.271,IED_L78_B7,GOOSE rx remote 50BF,stNum=5
+334.271,IED_L78_B7,trip,direct transfer trip (remote 50BF)
+334.271,IED_L89_B8,GOOSE rx bus 50BF,from IED_L78_B8 stNum=5
+334.271,IED_L89_B8,trip,50BF transfer from IED_L78_B8
+334.375,IED_L78_B7,trip reset,"breaker open, no current"
+334.375,IED_L89_B8,trip reset,"breaker open, no current"

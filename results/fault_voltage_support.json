@@ -1,0 +1,37 @@
+{
+  "fault": "3ph, L57, 30 % from bus 5, Rf = 0.001 pu",
+  "t_fault_s": 0.1,
+  "without_statcom": {
+    "trip_B5_ms": 12.5,
+    "trip_B7_ms": 12.5,
+    "cleared_ms": 62.5,
+    "v5_during_fault_min": 0.2056,
+    "v5_post_clear_min": 0.8483,
+    "v5_post_clear_max": 0.9911,
+    "v5_post_clear_at_0p5s": 0.8497,
+    "v5_final_3s": 0.9692,
+    "v5_time_below_0p9_after_clear_ms": 524.0,
+    "max_rotor_angle_spread_deg": 117.98,
+    "other_ieds_tripped": [],
+    "goose_frames": 83
+  },
+  "with_statcom": {
+    "trip_B5_ms": 12.5,
+    "trip_B7_ms": 12.5,
+    "cleared_ms": 62.5,
+    "v5_during_fault_min": 0.2116,
+    "v5_post_clear_min": 0.9715,
+    "v5_post_clear_max": 1.075,
+    "v5_post_clear_at_0p5s": 0.9739,
+    "v5_final_3s": 0.9906,
+    "v5_time_below_0p9_after_clear_ms": 0.0,
+    "max_rotor_angle_spread_deg": 115.86,
+    "other_ieds_tripped": [],
+    "goose_frames": 83,
+    "iq_max_pu": 1.015,
+    "statcom_q_max_pu": 1.086,
+    "iq_time_to_0p9pu_after_fault_ms": 13.54,
+    "vdc_min": 0.956,
+    "vdc_max": 1.0897
+  }
+}

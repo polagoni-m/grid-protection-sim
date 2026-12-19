@@ -1,0 +1,58 @@
+{
+  "uv_setting": {
+    "bus": 5,
+    "pickup_pu": 0.9,
+    "delay_s": 0.4
+  },
+  "without_statcom": {
+    "uv_events": [
+      [
+        100.0,
+        "27 pickup",
+        "Vmin=0.898 pu"
+      ],
+      [
+        178.12,
+        "27 dropout",
+        "Vmin=0.921 pu"
+      ],
+      [
+        337.5,
+        "27 pickup",
+        "Vmin=0.900 pu"
+      ],
+      [
+        737.5,
+        "27 trip",
+        "load shed"
+      ],
+      [
+        745.83,
+        "27 dropout",
+        "Vmin=0.913 pu"
+      ]
+    ],
+    "uv_trip": true,
+    "uv_trip_ms_after_fault": 637.5,
+    "uv_pickups_after_clearing": 1,
+    "load_shed_mw": 125.0
+  },
+  "with_statcom": {
+    "uv_events": [
+      [
+        100.0,
+        "27 pickup",
+        "Vmin=0.898 pu"
+      ],
+      [
+        177.08,
+        "27 dropout",
+        "Vmin=0.970 pu"
+      ]
+    ],
+    "uv_trip": false,
+    "uv_trip_ms_after_fault": null,
+    "uv_pickups_after_clearing": 0,
+    "load_shed_mw": 0.0
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "library": "libiec61850 1.5.2 via pyiec61850 1.5.2a1 (SWIG bindings, PyPI wheel)",
+  "transport": "MMS over TCP, 127.0.0.1, two server processes",
+  "directory_matches_scd": {
+    "IED_L57_B5": true,
+    "STATCOM_B5": true
+  },
+  "reads": 576,
+  "reads_consistent_with_feed": 574,
+  "read_rtt_ms": {
+    "median": 0.487,
+    "p99": 11.993,
+    "max": 29.022
+  },
+  "poll_period_ms": 20.0,
+  "trip_visible_to_client_after_ms": 19.35
+}
