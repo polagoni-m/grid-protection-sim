@@ -119,8 +119,9 @@ No relay other than the two on line 5-7 tripped during the following power swing
   **166.56 ms**, fault isolated at **216.56 ms** (`results/s05_soe_breaker_failure.csv`).
 - Static reach sweep, 12 terminals x 3 fault types: bolted zone-1 reach **78-79 %** (setting 80 %);
   **57-76 %** with 10 ohm fault resistance.
-- **0** zone-1 operations in **1080** relay evaluations of faults on other lines; zone 2 covers 99 % of every
-  line; no zone-2 operation at 150 % load (load impedance at least **4.7** x zone-2 reach).
+- **0** zone-1 operations in **3300** evaluations of the 10 terminals of the other lines for faults at
+  5-95 % of each line (static model; 900 each at nominal load, with 1 pu STATCOM infeed at bus 5 and at
+  150 % load, plus 600 SLG/LL with 10 ohm fault resistance); zone 2 covers 99 % of every line; no zone-2 operation at 150 % load (load impedance at least **4.7** x zone-2 reach).
 - 51N coordination (IEC SI; L4-6 primary TMS 0.1, L6-9 backup TMS **0.25**): minimum coordination interval
   **0.396 s** (required 0.3 s).
 

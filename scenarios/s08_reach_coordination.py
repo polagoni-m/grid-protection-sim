@@ -1,7 +1,8 @@
 """S08: static relay studies with the short-circuit model.
 
 1. Zone-1 reach sweep for every line terminal, fault type and two fault resistances.
-2. Security: zone 1 must not operate for faults outside its own line; zone 2 must cover the whole line.
+2. Security: zone 1 must not operate for faults on other lines (nominal load, 1 pu STATCOM infeed, 150 %
+   load, 10 ohm fault resistance); zone 2 must cover the whole line.
 3. Load encroachment margin at 100 % and 150 % load.
 4. STATCOM infeed: how far the bus-4 relay of line 4-5 sees into line 5-7 (zone 2) with and without
    1 pu capacitive STATCOM current at bus 5.
@@ -75,18 +76,35 @@ def main():
     out["zone1_reach_10ohm_min_max_pct"] = [min(vals10), max(vals10)]
 
     # 2. security: zone 1 for faults on other lines, zone 2 coverage of own line -------------
+    # Only terminals of the other 5 lines are counted. Conditions: nominal load, 1 pu capacitive
+    # STATCOM infeed at bus 5, 150 % load, and 10 ohm fault resistance.
+    conditions = {
+        "nominal": ({}, None),
+        "statcom_1pu_infeed": ({"statcom_iq": 1.0}, None),
+        "load_x1.5": ({"load_factor": 1.5}, None),
+        "rf_10ohm": ({}, RF_OHM / Z_BASE),
+    }
     z1_bad, z2_miss = [], []
     n_cases = 0
-    for brf, _ in ieds[::2]:
-        for kind in KINDS:
-            for m in (0.05, 0.25, 0.5, 0.75, 0.95):
-                fs = sc.solve(Fault(kind, branch=brf.name, m=m))
-                for br, ied in ieds:
-                    v, i = terminal(fs, br.name, ied.bus)
-                    z1, z2, _ = ied.zones(v, i, sc.pf.V[ied.bus - 1])
-                    n_cases += 1
-                    if br.name != brf.name and z1:
-                        z1_bad.append(f"{ied.name} on {kind} {brf.name}@{m}")
+    n_by_cond = {}
+    for cname, (kw, rf) in conditions.items():
+        n_c = 0
+        for brf, _ in ieds[::2]:
+            for kind in KINDS:
+                if kind == "3ph" and rf:
+                    continue
+                for m in (0.05, 0.25, 0.5, 0.75, 0.95):
+                    fs = sc.solve(Fault(kind, branch=brf.name, m=m, **({"rf": rf} if rf else {})), **kw)
+                    for br, ied in ieds:
+                        if br.name == brf.name:
+                            continue
+                        v, i = terminal(fs, br.name, ied.bus)
+                        z1, z2, _ = ied.zones(v, i, sc.pf.V[ied.bus - 1])
+                        n_c += 1
+                        if z1:
+                            z1_bad.append(f"{ied.name} on {kind} {brf.name}@{m} ({cname})")
+        n_by_cond[cname] = n_c
+        n_cases += n_c
     for br, ied in ieds:
         for kind in KINDS:
             fs = sc.solve(Fault(kind, branch=br.name, m=line_m(br, ied.bus, 0.99)))
@@ -95,6 +113,7 @@ def main():
             if not z2:
                 z2_miss.append(f"{ied.name} {kind}")
     out["security_relay_evaluations"] = n_cases
+    out["security_evaluations_by_condition"] = n_by_cond
     out["zone1_operations_for_external_faults"] = z1_bad
     out["zone2_misses_at_99pct_of_own_line"] = z2_miss
 

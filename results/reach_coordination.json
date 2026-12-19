@@ -72,7 +72,13 @@
     57.0,
     76.0
   ],
-  "security_relay_evaluations": 1080,
+  "security_relay_evaluations": 3300,
+  "security_evaluations_by_condition": {
+    "nominal": 900,
+    "statcom_1pu_infeed": 900,
+    "load_x1.5": 900,
+    "rf_10ohm": 600
+  },
   "zone1_operations_for_external_faults": [],
   "zone2_misses_at_99pct_of_own_line": [],
   "load_encroachment": {

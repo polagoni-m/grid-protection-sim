@@ -129,6 +129,10 @@ def test_no_operation_on_load_up_to_150_percent(sc):
 def test_committed_reach_and_security_results(results):
     d = results("reach_coordination.json")
     assert d["zone1_operations_for_external_faults"] == []
+    # only terminals of other lines are counted: 6 lines x 5 positions x 10 terminals per fault type
+    assert d["security_evaluations_by_condition"] == {"nominal": 900, "statcom_1pu_infeed": 900, "load_x1.5": 900,
+                                                      "rf_10ohm": 600}
+    assert d["security_relay_evaluations"] == 3300
     assert d["zone2_misses_at_99pct_of_own_line"] == []
     lo, hi = d["zone1_reach_bolted_min_max_pct"]
     assert 75 <= lo <= hi <= 80
