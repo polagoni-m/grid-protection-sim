@@ -1,0 +1,5 @@
+# LF in the working tree on every OS: the SCD regeneration test and the CSV outputs compare bytes
+* text=auto eol=lf
+*.pcap binary
+*.png binary
+*.gif binary
