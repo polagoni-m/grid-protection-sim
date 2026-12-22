@@ -145,6 +145,10 @@ Outstation process replaying the fault (24 binary, 12 analog points), master pol
 all **6** breaker/trip transitions arrived as class-1 events with the simulation's millisecond time stamps,
 **553 of 553** analog events were delivered, final static values matched, and the restart IIN was cleared.
 
+## Docs
+
+[Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each number comes from.
+
 ## Design decisions and trade-offs
 
 - **Phasor simulation, not EMT**: covers electromechanical dynamics, control loops up to tens of Hz and
