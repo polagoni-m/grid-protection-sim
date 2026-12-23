@@ -5,7 +5,9 @@ dq-controlled STATCOM at the weak load bus, numerical distance/overcurrent/under
 relays, IEC 61850 GOOSE and MMS messaging between IED processes, and a DNP3 SCADA poll, checked with
 tests and with independent decoders.
 
-Everything here is a **simulation on one PC**: no hardware, no real IEDs, no substation network.
+Headline results: POTT over GOOSE clears a 90 % SLG fault in **63.54 ms** vs 363.54 ms with step distance;
+the STATCOM holds the weak bus at or above 0.9715 pu after a cleared three-phase fault (0.8483 pu without);
+**306 of 306** GOOSE frames match libiec61850's decode; **0** zone-1 operations in 3300 out-of-zone evaluations.
 
 ![one-line animation of a relay-cleared fault](results/fault_onelines.gif)
 
@@ -38,21 +40,6 @@ flowchart LR
 | MMS | libiec61850 1.5.2 server/client (optional PyPI wheel `pyiec61850`, GPLv3) | directory vs SCD file |
 | SCL | SCD writer/reader from one data-model description | consistency tests |
 | DNP3 | own link (CRC per block) / transport / application codec, TCP outstation + master | CRC-16/DNP check value, published frame, bit-flip test, SOE match |
-
-## How to run
-
-Linux (tested on Ubuntu 24.04 under WSL2), Python 3.12:
-
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-pip install -r requirements-iec61850.txt              # optional: libiec61850 (GPLv3), see below
-PYTHONPATH=. pytest -q                              # unit, regression and results checks
-cd scenarios && PYTHONPATH=.. python run_all.py     # all studies, 2-4 minutes
-```
-
-The GOOSE/MMS/DNP3 studies (`s09`-`s11`) use local ports 10102-10103, 20020, 30101-30102 on 127.0.0.1.
-`results/*.pcap` open in Wireshark (time stamps are simulation time).
 
 ## Results
 
@@ -145,11 +132,24 @@ Outstation process replaying the fault (24 binary, 12 analog points), master pol
 all **6** breaker/trip transitions arrived as class-1 events with the simulation's millisecond time stamps,
 **553 of 553** analog events were delivered, final static values matched, and the restart IIN was cleared.
 
-## Docs
+## How to run
 
-[Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each number comes from.
+Linux (tested on Ubuntu 24.04 under WSL2), Python 3.12:
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-iec61850.txt              # optional: libiec61850 (GPLv3), see below
+PYTHONPATH=. pytest -q                              # unit, regression and results checks
+cd scenarios && PYTHONPATH=.. python run_all.py     # all studies, 2-4 minutes
+```
+
+The GOOSE/MMS/DNP3 studies (`s09`-`s11`) use local ports 10102-10103, 20020, 30101-30102 on 127.0.0.1.
+`results/*.pcap` open in Wireshark (time stamps are simulation time).
 
 ## Design decisions and trade-offs
+
+[Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each number comes from.
 
 - **Phasor simulation, not EMT**: covers electromechanical dynamics, control loops up to tens of Hz and
   protection logic/timing; no DC offset, CT saturation, harmonics or switching ripple.
@@ -167,9 +167,9 @@ STATCOM 100 MVA, X 0.15 pu, R 0.005 pu, 0.5 % losses, DC-link energy 10 ms, dela
 time constant 4 ms, 3 % droop, 1 pu current limit, positive-sequence control only; 50 ms breakers;
 relay settings as listed in `gridprot/protection/scheme.py`.
 
-## Limitations
+## Scope and limitations
 
-- Simulation only, one PC. No hardware or real IEDs; Wireshark/tshark not available (no admin rights).
+- Simulation on one PC: no physical IEDs and no substation network; Wireshark/tshark not available (no admin rights).
 - Phasor model: no EMT effects, no CT/VT models, nominal-frequency phasors.
 - Averaged STATCOM without converter blocking; its current briefly reaches 1.015 pu in the fault.
 - No power-swing blocking, reclosing, or POTT current-reversal/weak-infeed logic.
