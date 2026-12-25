@@ -7,7 +7,7 @@ tests and with independent decoders.
 
 Headline results: POTT over GOOSE clears a 90 % SLG fault in **63.54 ms** vs 363.54 ms with step distance;
 the STATCOM holds the weak bus at or above 0.9715 pu after a cleared three-phase fault (0.8483 pu without);
-**306 of 306** GOOSE frames match libiec61850's decode; **0** zone-1 operations in 3300 out-of-zone evaluations.
+every GOOSE frame in three distinct captures (223 frames) matches libiec61850's decode; **0** zone-1 operations in 3300 out-of-zone evaluations.
 
 ![one-line animation of a relay-cleared fault](results/fault_onelines.gif)
 
@@ -39,7 +39,7 @@ flowchart LR
 | GOOSE | own ASN.1 BER encoder/decoder, retransmission state machine, pcap writer | every simulated frame parsed by libiec61850 |
 | MMS | libiec61850 1.5.2 server/client (optional PyPI wheel `pyiec61850`, GPLv3) | directory vs SCD file |
 | SCL | SCD writer/reader from one data-model description | consistency tests |
-| DNP3 | own link (CRC per block) / transport / application codec, TCP outstation + master | CRC-16/DNP check value, published frame, bit-flip test, SOE match |
+| DNP3 | own link (CRC per block) / transport / application codec, TCP outstation + master | CRC-16/DNP check value, published frame, bit-flip test, transitions within 2 ms of the SOE |
 
 ## Results
 
@@ -117,8 +117,9 @@ No relay other than the two on line 5-7 tripped during the following power swing
 
 ### IEC 61850 GOOSE and MMS
 
-- **306 of 306** simulated GOOSE frames parsed by libiec61850 with the same stNum, sqNum, TAL, confRev and
-  Boolean data as our decoder (`results/goose_live.json`).
+- All **223** simulated GOOSE frames in three distinct captures parsed by libiec61850 with the same stNum, sqNum, TAL, confRev and
+  Boolean data as our decoder. `results/goose_live.json` lists 306 of 306, because it also checks the
+  no-STATCOM capture, which is identical to the STATCOM one.
 - Live publisher + 2 subscriber processes, 400 state changes, frames as UDP payloads on 127.0.0.1: **0** lost;
   event-to-decode latency median **0.269 ms** / **0.295 ms**, p99 **3.043 ms** / **4.026 ms** (Python under WSL2).
 - Measured retransmission gaps after an event: 1.72, 3.96, 8.68, 16.25, 34.66, 64.21, 129.46, 256.42, 512.48, 1000.01 ms (nominal 2, 4, 8 ... 512, 1000 ms).
@@ -129,7 +130,7 @@ No relay other than the two on line 5-7 tripped during the following power swing
 ### DNP3 SCADA (`results/dnp3_scada.json`)
 
 Outstation process replaying the fault (24 binary, 12 analog points), master polling class 1/2/3 every 50 ms:
-all **6** breaker/trip transitions arrived as class-1 events with the simulation's millisecond time stamps,
+all **6** breaker/trip transitions arrived as class-1 events, time-stamped on the 2 ms feed (1.5 to 1.9 ms after the relay SOE entry),
 **553 of 553** analog events were delivered, final static values matched, and the restart IIN was cleared.
 
 ## How to run
