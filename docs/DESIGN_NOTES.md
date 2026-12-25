@@ -154,7 +154,7 @@ $$2 H_{dc}\, v_{dc} \frac{d v_{dc}}{dt} = -P_{conv} - P_{loss}$$
 | 27 load shedding 637.5 ms after inception without STATCOM, none with it | [`s06_undervoltage.py`](../scenarios/s06_undervoltage.py) | [`undervoltage_27.json`](../results/undervoltage_27.json) |
 | Loop margins, e.g. AC-voltage loop 9.11 Hz / 67.1 deg | [`s07_control_loops.py`](../scenarios/s07_control_loops.py) | [`control_loops.json`](../results/control_loops.json) |
 | Zone-1 reach 78-79 %, 0 zone-1 operations in 3300 evaluations, 51N CTI 0.396 s | [`s08_reach_coordination.py`](../scenarios/s08_reach_coordination.py) | [`reach_coordination.json`](../results/reach_coordination.json) |
-| 306 of 306 GOOSE frames agree with libiec61850; 0 lost in the live test | [`s09_goose_live.py`](../scenarios/s09_goose_live.py) | [`goose_live.json`](../results/goose_live.json) |
+| All 223 GOOSE frames in three distinct captures agree with libiec61850 (the file lists 306: it also checks the no-STATCOM capture, identical to the STATCOM one); 0 lost in the live test | [`s09_goose_live.py`](../scenarios/s09_goose_live.py) | [`goose_live.json`](../results/goose_live.json) |
 | MMS directories match the SCD; 574 of 576 reads consistent | [`s10_mms.py`](../scenarios/s10_mms.py) | [`mms.json`](../results/mms.json) |
 | DNP3: 6 of 6 binary and 553 of 553 analog events delivered | [`s11_dnp3_scada.py`](../scenarios/s11_dnp3_scada.py) | [`dnp3_scada.json`](../results/dnp3_scada.json) |
 
