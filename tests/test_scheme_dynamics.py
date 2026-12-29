@@ -7,7 +7,8 @@ import pytest
 
 from gridprot.power import statcom as st
 from gridprot.power.network import Fault
-from gridprot.protection.scheme import LineSettings
+from gridprot.power.simulator import Sim
+from gridprot.protection.scheme import Q_GOOD, LineSettings, Scheme
 from gridprot.study import run_case
 
 T_F = 0.1
@@ -51,6 +52,54 @@ def test_breaker_failure_timer_and_goose_transfer():
     assert t_rx - t_bf == pytest.approx(0.003, abs=1e-4)
     assert soe.first("52_L89_B8", "open") - t_rx == pytest.approx(0.050, abs=1e-6)
     assert soe.first("52_L78_B8", "open") is None
+
+
+def _permissive_then_silence(t_tx, t_back=None):
+    """The bus-7 relay sends one permissive frame at t_tx (TAL 4 ms) and then goes silent until t_back."""
+    sim = Sim()
+    sch = Scheme(sim)
+    ied7, net = sch.ied("L57", 7), sch.goose
+    pub = ied7.pub
+
+    def cut():
+        pub.update(sim.t, [False, Q_GOOD, True, Q_GOOD, False, Q_GOOD])
+        ied7.pub = None
+        net.pubs.remove(pub)
+
+    sim.schedule(t_tx, cut)
+    if t_back is not None:
+        sim.schedule(t_back, lambda: net.pubs.append(pub))  # retransmissions of the same state resume
+    return sim, sch
+
+
+def test_permissive_is_released_when_goose_validity_expires():
+    sim, sch = _permissive_then_silence(0.05)
+    ied5 = sch.ied("L57", 5)
+    sim.run(0.0565)  # received at 53 ms, valid for timeAllowedToLive = 4 ms
+    assert ied5.permissive_rx
+    sim.run(0.0585)  # first relay sample after 57 ms
+    assert not ied5.permissive_rx
+    rows = [(r[2], r[3]) for r in sch.soe.rows if r[1] == "IED_L57_B5"]
+    assert rows == [("GOOSE rx permissive", "True (stNum=2)"), ("GOOSE TAL expired", ""),
+                    ("GOOSE rx permissive", "False (TAL expired)")]
+
+
+def test_no_pott_trip_on_an_expired_permissive():
+    sim, sch = _permissive_then_silence(0.05)
+    sim.schedule(T_F, lambda: sim.apply_fault(F90))
+    sim.run(0.45)
+    t5, why5 = _trip(sch.soe, "IED_L57_B5")
+    assert "zone 2" in why5 and "POTT" not in why5
+    assert t5 == pytest.approx(0.01354 + 0.300, abs=2e-4)
+
+
+def test_permissive_returns_when_goose_messages_resume():
+    sim, sch = _permissive_then_silence(0.05, t_back=0.07)
+    ied5 = sch.ied("L57", 5)
+    sim.run(0.069)
+    assert not ied5.permissive_rx
+    sim.run(0.0745)  # next frame at 70 ms, received at 73 ms with the same stNum
+    assert ied5.permissive_rx
 
 
 def test_statcom_steady_state_droop_and_pll_alignment():

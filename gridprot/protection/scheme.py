@@ -4,7 +4,8 @@ the load buses, breakers, a sequence-of-events (SOE) recorder and an in-simulati
 Line IED functions (logical nodes in brackets, see scl/grid_protection.scd):
 * 21 mho distance, 6 loops, zone 1 (80 % of line, instantaneous) and zone 2 (120 %, 0.3 s) [PDIS]
 * POTT teleprotection: zone 2 keys a permissive signal to the remote IED over GOOSE; zone 2 plus
-  received permissive trips without the zone-2 delay [PSCH]
+  received permissive trips without the zone-2 delay; the received permissive is released when no
+  message arrives within the timeAllowedToLive of the last one [PSCH]
 * 51N residual inverse-time overcurrent backup (IEC SI) [PTOC]
 * 50BF breaker failure: re-trip, then GOOSE trip to the other breakers on the same bus and a direct
   transfer trip to the remote end [RBRF]
@@ -257,6 +258,12 @@ class LineIED:
             self.scheme.soe.log(t, self.name, "GOOSE rx remote 50BF", f"stNum={st}")
             self._issue_trip(t, "direct transfer trip (remote 50BF)")
 
+    def on_remote_timeout(self, t: float):
+        self.scheme.soe.log(t, self.name, "GOOSE TAL expired")
+        if self.permissive_rx:
+            self.permissive_rx = False
+            self.scheme.soe.log(t, self.name, "GOOSE rx permissive", "False (TAL expired)")
+
     def on_bus_neighbour(self, t: float, data: list, st: int, src: str):
         if data[4]:
             self.scheme.soe.log(t, self.name, "GOOSE rx bus 50BF", f"from {src} stNum={st}")
@@ -328,8 +335,7 @@ class Scheme:
         for ied in self.ieds:
             rem = by_key.get((ied.branch, ied.remote))
             if rem is not None:
-                self.goose.subscribe(GooseSubscriber(rem.gocb, ied.on_remote,
-                                                     lambda t, n=ied.name: self.soe.log(t, n, "GOOSE TAL expired")))
+                self.goose.subscribe(GooseSubscriber(rem.gocb, ied.on_remote, ied.on_remote_timeout))
             for other in self.ieds:
                 if other is not ied and other.bus == ied.bus:
                     self.goose.subscribe(GooseSubscriber(
@@ -384,6 +390,10 @@ class Scheme:
             self.started = True
         est = self.dft.push(synth(ph, self.dft.k, SAMPLES_PER_CYCLE))
         t = snap.t
+        if self.goose:  # before the relays run, so none acts on an expired message
+            for subs in self.goose.subs.values():
+                for s in subs:
+                    s.supervise(t)
         self.phasor_log.append((t, est))
         vb = {}
         for j, b in enumerate(self.v_buses):
@@ -396,10 +406,6 @@ class Scheme:
             ied.process(t, vb[ied.bus], est[base + 3 * k: base + 3 * k + 3], self.v1mem[ied.bus])
         for u in self.uv_ieds:
             u.process(t, vb[u.bus])
-        if self.goose:
-            for subs in self.goose.subs.values():
-                for s in subs:
-                    s.supervise(t)
 
     def channel_index(self, kind: str, bus: int, branch: str | None = None) -> int:
         if kind == "V":
