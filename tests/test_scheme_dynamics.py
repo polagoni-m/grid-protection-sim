@@ -5,6 +5,8 @@ steady state (droop law, PLL alignment)."""
 import numpy as np
 import pytest
 
+from gridprot.comms.goose.codec import decode_frame
+from gridprot.comms.goose.pcap import read_pcap
 from gridprot.power import statcom as st
 from gridprot.power.network import Fault
 from gridprot.power.simulator import Sim
@@ -100,6 +102,22 @@ def test_permissive_returns_when_goose_messages_resume():
     assert not ied5.permissive_rx
     sim.run(0.0745)  # next frame at 70 ms, received at 73 ms with the same stNum
     assert ied5.permissive_rx
+
+
+def test_breaker_failure_flag_resets_when_the_fault_current_has_gone(tmp_path):
+    pcap = tmp_path / "bf.pcap"
+    run = run_case(0.4, statcom=False, fault=Fault("slg", branch="L78", m=0.9), t_fault=T_F, stuck={("L78", 8)},
+                   pcap=pcap)
+    soe, ied = run.scheme.soe, run.scheme.ied("L78", 8)
+    t_open = soe.first("52_L89_B8", "open")
+    t_reset = soe.first("IED_L78_B8", "50BF reset")
+    assert t_reset is not None and not ied.bf_op
+    assert 0 < t_reset - t_open < 0.020  # one DFT cycle after the last infeed is interrupted
+    sent = [(t, decode_frame(raw).pdu) for t, raw in read_pcap(pcap)]
+    bf = [(t, p.data[4]) for t, p in sent if p.go_id == "IED_L78_B8"]
+    assert any(v for t, v in bf if t < t_reset - 1e-5) and not any(v for t, v in bf if t >= t_reset - 1e-5)
+    # the reset state is published once and does not trip the neighbours again
+    assert not [r for r in soe.rows if r[0] > t_reset and r[2] == "trip"]
 
 
 def test_statcom_steady_state_droop_and_pll_alignment():

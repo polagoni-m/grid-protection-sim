@@ -8,7 +8,7 @@ Line IED functions (logical nodes in brackets, see scl/grid_protection.scd):
   message arrives within the timeAllowedToLive of the last one [PSCH]
 * 51N residual inverse-time overcurrent backup (IEC SI) [PTOC]
 * 50BF breaker failure: re-trip, then GOOSE trip to the other breakers on the same bus and a direct
-  transfer trip to the remote end [RBRF]
+  transfer trip to the remote end; resets when the current falls below the detector level [RBRF]
 * trip matrix [PTRC] -> breaker [XCBR], 3-cycle opening time (ASSUMPTION, 50 ms)
 
 Load-bus IED: 27 undervoltage load shedding [PTUV].
@@ -234,9 +234,13 @@ class LineIED:
         if self.n51.update(i_res, TS):
             self._issue_trip(t, "51N inverse-time")
         i_max = float(np.max(np.abs(i)))
-        if self.bf.update(i_max, t) and not self.bf_op:
-            self.bf_op = True
-            sc.soe.log(t, self.name, "50BF operate", "breaker failed to clear")
+        bf = self.bf.update(i_max, t)
+        if bf != self.bf_op:
+            self.bf_op = bf
+            if bf:
+                sc.soe.log(t, self.name, "50BF operate", "breaker failed to clear")
+            else:
+                sc.soe.log(t, self.name, "50BF reset", "current below detector")
         # reset trip latch once the breaker is open and current has gone
         brk = sc.breakers[(self.branch, self.bus)]
         if self.trip and not brk.closed and i_max < 0.02:
