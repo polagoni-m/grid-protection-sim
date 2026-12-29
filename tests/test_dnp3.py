@@ -1,9 +1,11 @@
+import socket
 import struct
+import threading
 
 import pytest
 
 from gridprot.comms.dnp3 import codec as c
-from gridprot.comms.dnp3.stack import AnalogConfig, Outstation
+from gridprot.comms.dnp3.stack import AnalogConfig, Master, Outstation
 
 
 def test_crc_catalogue_check_value():
@@ -103,6 +105,75 @@ def test_unsupported_function_sets_iin2():
     os_ = Outstation(10, 1, [])
     rsp = c.parse_response(os_.handle_apdu(bytes([0xC0, 0x0D])))  # cold restart: not supported
     assert rsp.iin2 & c.IIN2_NO_FUNC_CODE_SUPPORT
+
+
+# ----------------------------------------------------------------------------- bad frames
+def _flip(raw: bytes, pos: int, mask: int = 0x01) -> bytes:
+    return raw[:pos] + bytes([raw[pos] ^ mask]) + raw[pos + 1:]
+
+
+def _request(apdu: bytes) -> bytes:
+    return c.link_encode(c.DIR | c.PRM | c.FC_UNCONFIRMED_USER_DATA, 10, 1, b"\xc0" + apdu)
+
+
+POLL = _request(c.class_read(0, (1, 2, 3)))
+BAD_FRAMES = {
+    "data CRC": _flip(POLL, 14),
+    "header CRC": _flip(POLL, 4),
+    "LEN too long": _flip(POLL, 2, 0xF0),
+    "LEN below 5": _flip(POLL, 2, POLL[2] ^ 0x02),
+    "no user data": c.link_encode(c.DIR | c.PRM | c.FC_UNCONFIRMED_USER_DATA, 10, 1),
+    "empty APDU": _request(b""),
+    "truncated object header": _request(bytes([0xC0, c.FC_READ, 60, 2])),
+    "unsupported qualifier": _request(bytes([0xC0, c.FC_READ, 60, 2, 0x5B])),
+    "unknown class variation": _request(bytes([0xC0, c.FC_READ, 60, 9, 0x06])),
+    "write without range": _request(bytes([0xC0, c.FC_WRITE, 80, 1, 0x06])),
+    "write without value": _request(bytes([0xC0, c.FC_WRITE, 80, 1, 0x00, 7, 7])),
+    "reversed range": _request(bytes([0xC0, c.FC_WRITE, 80, 1, 0x00, 48, 0])),
+}
+
+
+@pytest.mark.parametrize("name", ["data CRC", "header CRC", "LEN too long", "LEN below 5"])
+def test_stream_reader_drops_a_corrupted_frame_and_resynchronises(name):
+    good = c.link_encode(0xC4, 10, 1, b"next frame")
+    rd = c.LinkReader()
+    got = rd.feed(BAD_FRAMES[name] + good)
+    assert [g.data for g in got] == [b"next frame"]
+    assert [g.data for g in rd.feed(good)] == [b"next frame"]
+
+
+@pytest.fixture
+def served():
+    """An outstation with one queued event, served in a thread on a free loopback port."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    os_ = Outstation(10, 2, [AnalogConfig(0.01, 2)])
+    os_.update_binary(1, True, 1000)
+    stop = threading.Event()
+    th = threading.Thread(target=os_.serve, args=(port, stop), daemon=True)
+    th.start()
+    yield os_, port, th
+    stop.set()
+    th.join(5)
+    assert not th.is_alive()
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+@pytest.mark.parametrize("name", BAD_FRAMES)
+def test_server_drops_a_bad_frame_and_keeps_serving(served, name):
+    os_, port, th = served
+    m = Master(1, 10)
+    m.connect(port)
+    m.sock.sendall(BAD_FRAMES[name])
+    rsp = m.event_poll()  # same session
+    assert [(e.kind, e.index, e.value) for e in rsp.events] == [("bi", 1, True)]
+    m.close()
+    m2 = Master(1, 10)  # the listener accepts the next session
+    m2.connect(port)
+    assert m2.integrity_poll().static_bi[1][0] is True
+    m2.close()
+    assert th.is_alive()
 
 
 def test_event_object_layout():

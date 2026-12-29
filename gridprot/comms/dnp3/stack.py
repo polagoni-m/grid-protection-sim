@@ -6,6 +6,7 @@ Outstation
   (g32v7) per point; event buffer per class, removed only after the master's application confirm
 * IIN1: class 1/2/3 events available, device restart (cleared by WRITE g80v1 index 7)
 * responses with events set CON; unsupported function codes answer IIN2.0
+* corrupted frames and malformed requests are dropped without a response; the session stays open
 
 Master
 * integrity poll (class 1, 2, 3, 0) at start, then periodic event polls (class 1, 2, 3)
@@ -79,7 +80,10 @@ class Outstation:
 
     # ---------------------------------------------------------------- application
     def handle_apdu(self, apdu: bytes) -> bytes | None:
-        ac, fc, objs = c.parse_request(apdu)
+        try:
+            ac, fc, objs = c.parse_request(apdu)
+        except ValueError:
+            return None  # malformed request: drop it and keep the session
         seq = ac["seq"]
         with self.lock:
             self.stats["requests"] += 1

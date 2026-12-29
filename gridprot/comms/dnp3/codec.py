@@ -78,7 +78,8 @@ def link_frame_size(length_field: int) -> int:
     return 10 + n_user + 2 * ((n_user + 15) // 16)
 
 
-def link_decode(raw: bytes) -> LinkFrame:
+def link_header(raw: bytes) -> tuple[int, int, int, int]:
+    """Check the 10-octet header block; returns (LEN, CTRL, DEST, SRC)."""
     if len(raw) < 10 or raw[0] != 0x05 or raw[1] != 0x64:
         raise LinkError("bad start octets")
     if crc_dnp(raw[:8]) != struct.unpack("<H", raw[8:10])[0]:
@@ -86,6 +87,11 @@ def link_decode(raw: bytes) -> LinkFrame:
     ln, ctrl, dest, src = raw[2], raw[3], *struct.unpack("<HH", raw[4:8])
     if ln < 5:
         raise LinkError("LEN < 5")
+    return ln, ctrl, dest, src
+
+
+def link_decode(raw: bytes) -> LinkFrame:
+    ln, ctrl, dest, src = link_header(raw)
     n_user = ln - 5
     if len(raw) != link_frame_size(ln):
         raise LinkError("frame size mismatch")
@@ -103,7 +109,12 @@ def link_decode(raw: bytes) -> LinkFrame:
 
 
 class LinkReader:
-    """Reassembles link frames from a byte stream (TCP)."""
+    """Reassembles link frames from a byte stream (TCP).
+
+    A frame with a CRC or length error is dropped: the search for the next frame restarts after its start
+    octets, so an intact frame that follows it is still found. The header CRC is checked before LEN is
+    used, so a corrupted LEN cannot make the reader wait for octets that never come.
+    """
 
     def __init__(self):
         self.buf = b""
@@ -119,11 +130,15 @@ class LinkReader:
             self.buf = self.buf[i:]
             if len(self.buf) < 10:
                 return out
-            size = link_frame_size(self.buf[2])
-            if len(self.buf) < size:
-                return out
-            raw, self.buf = self.buf[:size], self.buf[size:]
-            out.append(link_decode(raw))
+            try:
+                size = link_frame_size(link_header(self.buf)[0])
+                if len(self.buf) < size:
+                    return out
+                out.append(link_decode(self.buf[:size]))
+            except LinkError:
+                self.buf = self.buf[2:]
+                continue
+            self.buf = self.buf[size:]
 
 
 # ----------------------------------------------------------------------------- transport
@@ -147,6 +162,8 @@ class TransportRx:
         self.seq: int | None = None
 
     def feed(self, tpdu: bytes) -> bytes | None:
+        if not tpdu:
+            return None  # link frame without user data
         hdr = tpdu[0]
         fir, fin, seq = bool(hdr & 0x40), bool(hdr & 0x80), hdr & 0x3F
         if fir:
@@ -343,21 +360,33 @@ def parse_response(apdu: bytes) -> ParsedResponse:
 
 
 def parse_request(apdu: bytes) -> tuple[dict, int, list[tuple[int, int, int, bytes]]]:
-    """Return (AC, FC, [(group, var, qualifier, range bytes)])."""
+    """Return (AC, FC, [(group, var, qualifier, range bytes)]); ValueError if the request is malformed."""
+    if len(apdu) < 2:
+        raise ValueError("request shorter than AC + FC")
     ac, fc = parse_ac(apdu[0]), apdu[1]
     pos = 2
     objs = []
     while pos < len(apdu):
+        if pos + 3 > len(apdu):
+            raise ValueError("truncated object header")
         g, v, q = apdu[pos], apdu[pos + 1], apdu[pos + 2]
         pos += 3
+        if g == 60 and v not in (1, 2, 3, 4):
+            raise ValueError(f"unsupported object g60v{v}")
+        if g == 80 and q != 0x00:
+            raise ValueError(f"unsupported g80 qualifier 0x{q:02x}")
         if q == 0x06:
             objs.append((g, v, q, b""))
         elif q == 0x00:
             rng = apdu[pos:pos + 2]
             pos += 2
+            if len(rng) < 2 or rng[1] < rng[0]:
+                raise ValueError("bad start-stop range")
             if g == 80:
                 n_bits = rng[1] - rng[0] + 1
                 nb = (n_bits + 7) // 8
+                if pos + nb > len(apdu):
+                    raise ValueError("truncated object data")
                 rng += apdu[pos:pos + nb]
                 pos += nb
             objs.append((g, v, q, rng))
