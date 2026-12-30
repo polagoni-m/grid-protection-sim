@@ -153,6 +153,7 @@ def served():
     stop = threading.Event()
     th = threading.Thread(target=os_.serve, args=(port, stop), daemon=True)
     th.start()
+    th.request_stop = stop.set
     yield os_, port, th
     stop.set()
     th.join(5)
@@ -174,6 +175,74 @@ def test_server_drops_a_bad_frame_and_keeps_serving(served, name):
     assert m2.integrity_poll().static_bi[1][0] is True
     m2.close()
     assert th.is_alive()
+
+
+def _reset(m: Master):
+    """Close the master's connection with a TCP reset instead of an orderly shutdown."""
+    m.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+    m.close()
+
+
+def _next_session_gets_the_event(port: int, th: threading.Thread):
+    m = Master(1, 10)
+    m.connect(port)
+    assert [(e.kind, e.index, e.value) for e in m.event_poll().events] == [("bi", 1, True)]
+    m.close()
+    assert th.is_alive()
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+def test_client_reset_while_the_server_receives_ends_that_session_alone(served):
+    os_, port, th = served
+    m = Master(1, 10)
+    m.connect(port)
+    m.request(lambda s: c.class_read(s, (0,)), "static")  # the session is up, no event read yet
+    _reset(m)
+    _next_session_gets_the_event(port, th)
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+def test_client_reset_before_the_response_is_sent_ends_that_session_alone(served, monkeypatch):
+    os_, port, th = served
+    m = Master(1, 10)
+    m.connect(port)
+    handle, send, send_errors = os_.handle_apdu, os_._send, []
+
+    def handle_then_reset(apdu):
+        monkeypatch.setattr(os_, "handle_apdu", handle)
+        rsp = handle(apdu)
+        _reset(m)
+        return rsp
+
+    def recording_send(*args):
+        try:
+            send(*args)
+        except OSError as e:
+            send_errors.append(e)
+            raise
+
+    monkeypatch.setattr(os_, "handle_apdu", handle_then_reset)
+    monkeypatch.setattr(os_, "_send", recording_send)
+    m._send(c.class_read(0, (1, 2, 3)))
+    _next_session_gets_the_event(port, th)  # not confirmed, so still buffered
+    assert len(send_errors) == 1 and isinstance(send_errors[0], ConnectionError)
+
+
+@pytest.mark.parametrize("session", ["none", "open", "after a reset"])
+def test_stop_ends_the_server_thread_and_frees_the_port(served, session):
+    os_, port, th = served
+    m = Master(1, 10)
+    if session != "none":
+        m.connect(port)
+        m.event_poll()
+    if session == "after a reset":
+        _reset(m)
+    th.request_stop()
+    th.join(5)
+    assert not th.is_alive()
+    with pytest.raises(OSError):
+        socket.create_connection(("127.0.0.1", port), timeout=1.0)
+    m.close()
 
 
 def test_event_object_layout():

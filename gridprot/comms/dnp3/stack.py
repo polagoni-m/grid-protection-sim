@@ -7,6 +7,7 @@ Outstation
 * IIN1: class 1/2/3 events available, device restart (cleared by WRITE g80v1 index 7)
 * responses with events set CON; unsupported function codes answer IIN2.0
 * corrupted frames and malformed requests are dropped without a response; the session stays open
+* a lost connection ends its session; events that were not confirmed stay buffered for the next one
 
 Master
 * integrity poll (class 1, 2, 3, 0) at start, then periodic event polls (class 1, 2, 3)
@@ -134,28 +135,35 @@ class Outstation:
                 conn, _ = srv.accept()
             except socket.timeout:
                 continue
-            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            conn.settimeout(0.2)
-            reader = c.LinkReader()
-            trx = c.TransportRx()
-            while not stop.is_set():
-                try:
-                    data = conn.recv(4096)
-                except socket.timeout:
-                    continue
-                if not data:
-                    break
-                for fr in reader.feed(data):
-                    if fr.dest != self.address:
-                        continue
-                    apdu = trx.feed(fr.data)
-                    if apdu is None:
-                        continue
-                    rsp = self.handle_apdu(apdu)
-                    if rsp is not None:
-                        self._send(conn, rsp, fr.src)
-            conn.close()
+            try:
+                self._session(conn, stop)
+            except OSError:
+                pass  # connection lost (e.g. reset by the master): keep listening
+            finally:
+                conn.close()
         srv.close()
+
+    def _session(self, conn: socket.socket, stop: threading.Event):
+        conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        conn.settimeout(0.2)
+        reader = c.LinkReader()
+        trx = c.TransportRx()
+        while not stop.is_set():
+            try:
+                data = conn.recv(4096)
+            except socket.timeout:
+                continue
+            if not data:
+                return
+            for fr in reader.feed(data):
+                if fr.dest != self.address:
+                    continue
+                apdu = trx.feed(fr.data)
+                if apdu is None:
+                    continue
+                rsp = self.handle_apdu(apdu)
+                if rsp is not None:
+                    self._send(conn, rsp, fr.src)
 
     def _send(self, conn, apdu: bytes, master: int):
         out = b""
