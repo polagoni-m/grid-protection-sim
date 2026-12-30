@@ -172,6 +172,49 @@ def test_breaker_failure_timer_restarts_when_current_returns_with_the_trip_latch
     assert soe.first("52_L89_B8", "open") == pytest.approx(t_bf[0] + 0.003 + 0.050, abs=2e-4)
 
 
+def test_a_repeated_50bf_state_does_not_trip_again_after_lost_messages():
+    """The stuck-breaker relay goes silent with its 50BF flag on and resumes with the same state number."""
+    sim = Sim()
+    sch = Scheme(sim, stuck={("L57", 7)})
+    pub, net = sch.ied("L57", 7).pub, sch.goose
+    sim.schedule(T_F, lambda: sim.apply_fault(Fault("ll", branch="L57", m=0.5)))
+    sim.schedule(0.268, lambda: net.pubs.remove(pub))
+    sim.schedule(0.35, lambda: net.pubs.append(pub))
+    sim.run(0.36)
+    assert pub.values[4] and net.delivery_log[-1][0] == pub.cfg.gocb_ref  # same state, received again
+    for name, trips in (("IED_L57_B5", 2), ("IED_L78_B7", 1)):  # L57_B5 tripped for the fault first
+        assert [r[2] for r in sch.soe.rows if r[1] == name].count("trip") == trips, name
+
+
+def _bf_message(ied, how, src, st_num, on=True):
+    data = [on, Q_GOOD, False, Q_GOOD, on, Q_GOOD]
+    if how == "remote":
+        ied.on_remote(0.0, data, st_num)
+    else:
+        ied.on_bus_neighbour(0.0, data, st_num, src)
+
+
+@pytest.mark.parametrize("how", ["remote", "bus"])
+@pytest.mark.parametrize("off_received", [True, False])
+def test_a_second_50bf_with_a_new_state_number_trips(how, off_received):
+    ied = Scheme(Sim()).ied("L78", 7)
+    trips = []
+    for st_num, on in ((4, True), (4, True), (5, False), (6, True)):
+        if on or off_received:
+            ied.trip = False
+            _bf_message(ied, how, "IED_L57_B7", st_num, on)
+            trips.append((st_num, ied.trip))
+    assert [x for x in trips if x[0] != 5] == [(4, True), (4, False), (6, True)]
+
+
+def test_50bf_state_numbers_are_kept_per_sender():
+    ied = Scheme(Sim()).ied("L78", 7)
+    for how, src in (("remote", None), ("bus", "IED_L57_B7"), ("bus", "IED_OTHER_B7")):
+        ied.trip = False
+        _bf_message(ied, how, src, 4)
+        assert ied.trip, (how, src)
+
+
 def test_statcom_steady_state_droop_and_pll_alignment():
     run = run_case(0.8, statcom=True, load_step=(5, 0.6 + 0.4j), t_load=T_F, protection=False)
     sim, tr = run.sim, run.tr

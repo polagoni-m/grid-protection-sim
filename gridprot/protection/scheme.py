@@ -179,6 +179,7 @@ class LineIED:
         self.bf = BreakerFailure50BF(settings.bf_idet, settings.bf_delay)
         self.z1_cnt = 0
         self.permissive_rx = False
+        self.bf_rx_st: dict[str, int] = {}  # sender -> stNum of the last 50BF message acted on
         self.trip = False
         self.bf_op = False
         self.z2_pick = False
@@ -261,9 +262,15 @@ class LineIED:
         if rx != self.permissive_rx:
             self.scheme.soe.log(t, self.name, "GOOSE rx permissive", f"{rx} (stNum={st})")
         self.permissive_rx = rx
-        if data[4]:
+        if data[4] and self._new_bf_state("remote end", st):
             self.scheme.soe.log(t, self.name, "GOOSE rx remote 50BF", f"stNum={st}")
             self._issue_trip(t, "direct transfer trip (remote 50BF)")
+
+    def _new_bf_state(self, sender: str, st: int) -> bool:
+        """False if this 50BF state was acted on before (it is reported again when lost messages resume)."""
+        new = self.bf_rx_st.get(sender) != st
+        self.bf_rx_st[sender] = st
+        return new
 
     def on_remote_timeout(self, t: float):
         self.scheme.soe.log(t, self.name, "GOOSE TAL expired")
@@ -272,7 +279,7 @@ class LineIED:
             self.scheme.soe.log(t, self.name, "GOOSE rx permissive", "False (TAL expired)")
 
     def on_bus_neighbour(self, t: float, data: list, st: int, src: str):
-        if data[4]:
+        if data[4] and self._new_bf_state(src, st):
             self.scheme.soe.log(t, self.name, "GOOSE rx bus 50BF", f"from {src} stNum={st}")
             self._issue_trip(t, f"50BF transfer from {src}")
 
