@@ -179,8 +179,10 @@ def problems(readme: str) -> list[str]:
     text = quoted_sections(readme)
     bad = []
     for s in statements():
-        if s in text:
-            text = text.replace(s, " # ", 1)
+        # as a whole: no sign, digit or decimal point runs into it from either side
+        m = re.search(r"(?<![\w.,+\-\u2212\u2013])" + re.escape(s) + r"(?!\w|[.,]\d)", text)
+        if m:
+            text = text[:m.start()] + " # " + text[m.end():]
         else:
             bad.append(f"not in the README: {s}")
     for m in re.finditer(r"(?<![\w.])\d+(?:\.\d+)?", text):
@@ -203,7 +205,7 @@ def test_design_notes_separate_the_51n_study_from_the_simulated_relays():
 
 
 def test_a_wrong_number_anywhere_in_the_quoted_sections_is_reported():
-    """Change each number in turn (last digit, one more digit in front) and expect a report every time."""
+    """Change each number in turn (last digit, a digit or minus sign in front, decimals behind) and expect a report every time."""
     a, b = README.index("Headline results:"), README.index("## How to run")
     arch = range(README.index("## Architecture"), README.index("## Results"))
     code = [range(*m.span()) for m in re.finditer(r"`[^`\n]*`|!\[[^\]]*\]\([^)]*\)|IEC 61850|#+ .*", README)]
@@ -213,7 +215,8 @@ def test_a_wrong_number_anywhere_in_the_quoted_sections_is_reported():
         if pos in arch or any(pos in c for c in code):
             continue
         n += 1
-        for wrong in (num[:-1] + str((int(num[-1]) + 1) % 10), "1" + num):
+        for wrong in (num[:-1] + str((int(num[-1]) + 1) % 10), "1" + num, "-" + num,
+                      num + ("5" if "." in num else ".5")):
             if not problems(README[:pos] + wrong + README[pos + len(num):]):
                 missed.append((README[max(0, pos - 30):pos + 20], wrong))
     assert n > 150 and not missed, missed
