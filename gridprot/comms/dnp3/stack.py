@@ -38,12 +38,40 @@ class Outstation:
         self.acfg = analog_cfg
         self.ai_last_reported = [0.0] * len(analog_cfg)
         self.events: dict[int, list[c.Event]] = {1: [], 2: [], 3: []}
-        self.pending_confirm: tuple[int, list[c.Event]] | None = None
+        self._forget_responses()
         self.restart = True
         self.tx_seq = 0
         self.lock = threading.Lock()
         self.event_wall: dict[tuple[str, int, int], float] = {}  # (kind, index, t_ms) -> wall time queued
         self.stats = {"requests": 0, "responses": 0, "confirms": 0, "events_generated": 0}
+
+    # ---------------------------------------------------------------- event confirmation
+    # A confirm carries nothing but the sequence number of the response it answers. When several unconfirmed
+    # responses carry the same number (repeated poll, or the 4-bit number wrapped), it may belong to any of
+    # them, so it removes the events that all of them held. The others stay buffered and are sent again.
+    def _forget_responses(self):
+        self.pending_seq: int | None = None  # sequence number of the newest response with events
+        self.pending: dict[int, tuple[int, list[c.Event]]] = {}  # seq -> (responses sent, events in all of them)
+        self.late_confirms: dict[int, int] = {}  # seq -> confirms that may still come for older responses
+
+    def _confirm(self, seq: int):
+        if self.late_confirms.get(seq):
+            self.late_confirms[seq] -= 1
+            return
+        if seq != self.pending_seq:
+            return
+        n, sent = self.pending[seq]
+        done = {id(e) for e in sent}  # by identity: two events can be equal in every field
+        for cls in (1, 2, 3):
+            self.events[cls] = [e for e in self.events[cls] if id(e) not in done]
+        late = self.late_confirms
+        for s, (k, _) in self.pending.items():
+            late[s] = late.get(s, 0) + k
+        late[seq] -= 1
+        self._forget_responses()
+        if n > 1:  # with one candidate the client has read the newest response, so nothing older follows
+            self.late_confirms = late
+        self.stats["confirms"] += 1
 
     # ---------------------------------------------------------------- data updates
     def update_binary(self, idx: int, value: bool, t_ms: int):
@@ -89,12 +117,7 @@ class Outstation:
         with self.lock:
             self.stats["requests"] += 1
             if fc == c.FC_CONFIRM:
-                if self.pending_confirm and self.pending_confirm[0] == seq:
-                    sent = self.pending_confirm[1]
-                    for cls in (1, 2, 3):
-                        self.events[cls] = [e for e in self.events[cls] if e not in sent]
-                    self.pending_confirm = None
-                    self.stats["confirms"] += 1
+                self._confirm(seq)
                 return None
             if fc == c.FC_WRITE:
                 for g, v, q, rng in objs:
@@ -119,7 +142,9 @@ class Outstation:
                 body += c.encode_static(self.bi, self.ai)
             con = bool(sent)
             if con:
-                self.pending_confirm = (seq, sent)
+                n, common = self.pending.get(seq, (0, sent))
+                ids = {id(e) for e in sent}
+                self.pending_seq, self.pending[seq] = seq, (n + 1, [e for e in common if id(e) in ids])
             self.stats["responses"] += 1
             return c.response(seq, self.iin1(), 0, body, con=con)
 
@@ -147,7 +172,7 @@ class Outstation:
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         conn.settimeout(0.2)
         with self.lock:
-            self.pending_confirm = None  # a confirm applies to this session's responses
+            self._forget_responses()  # a confirm applies to this session's responses
         reader = c.LinkReader()
         trx = c.TransportRx()
         while not stop.is_set():

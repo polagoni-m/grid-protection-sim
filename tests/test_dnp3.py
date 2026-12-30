@@ -101,6 +101,66 @@ def test_outstation_events_confirm_and_restart():
     assert not c.parse_response(os_.handle_apdu(c.class_read(5, (0,)))).iin1 & c.IIN1_DEVICE_RESTART
 
 
+def _events(os_, seq, classes=(1, 2, 3)):
+    return [(e.index, e.value) for e in c.parse_response(os_.handle_apdu(c.class_read(seq, classes))).events]
+
+
+def test_confirm_removes_events_by_identity():
+    os_ = Outstation(10, 1, [])
+    os_.update_binary(0, True, 5)
+    assert _events(os_, 1) == [(0, True)]
+    os_.update_binary(0, False, 5)
+    os_.update_binary(0, True, 5)  # equal in every field to the event sent above
+    os_.handle_apdu(c.confirm(1))
+    assert _events(os_, 2) == [(0, False), (0, True)]
+
+
+def test_one_confirm_after_a_repeated_poll_keeps_the_newer_event():
+    os_ = Outstation(10, 2, [])
+    os_.update_binary(0, True, 5)
+    assert _events(os_, 1) == [(0, True)]  # the client reads this answer
+    os_.update_binary(1, True, 6)
+    again = _events(os_, 1)  # it never reads this one, which carries the same sequence number
+    os_.handle_apdu(c.confirm(1))
+    assert _events(os_, 2) == [(1, True)]
+    assert again == [(0, True), (1, True)]
+
+
+def test_repeated_sequence_number_with_other_classes_deletes_what_both_answers_held():
+    os_ = Outstation(10, 1, [AnalogConfig(0.01, 2)])
+    os_.update_binary(0, True, 5)
+    os_.update_analog(0, 1.0, 6)
+    assert _events(os_, 1, (1, 2)) == [(0, True), (0, 1.0)]
+    assert _events(os_, 1, (2,)) == [(0, 1.0)]
+    os_.handle_apdu(c.confirm(1))
+    assert _events(os_, 2) == [(0, True)]
+
+
+def test_confirm_after_the_sequence_number_has_wrapped():
+    os_ = Outstation(10, 2, [])
+    os_.update_binary(0, True, 5)
+    for k in range(16):  # polls sent ahead, none confirmed yet
+        assert _events(os_, (1 + k) & 0x0F) == [(0, True)]
+    os_.update_binary(1, True, 6)
+    _events(os_, 1)
+    os_.handle_apdu(c.confirm(1))  # may belong to the very first answer
+    assert _events(os_, 2) == [(1, True)]
+
+
+def test_second_confirm_of_a_repeated_poll_does_not_reach_a_later_answer():
+    os_ = Outstation(10, 2, [])
+    os_.update_binary(0, True, 5)
+    _events(os_, 1)
+    _events(os_, 1)
+    os_.handle_apdu(c.confirm(1))
+    os_.update_binary(1, True, 6)
+    assert _events(os_, 1) == [(1, True)]
+    os_.handle_apdu(c.confirm(1))  # for the second answer, which did not hold the new event
+    assert _events(os_, 1) == [(1, True)]
+    os_.handle_apdu(c.confirm(1))
+    assert _events(os_, 1) == []
+
+
 def test_unsupported_function_sets_iin2():
     os_ = Outstation(10, 1, [])
     rsp = c.parse_response(os_.handle_apdu(bytes([0xC0, 0x0D])))  # cold restart: not supported
