@@ -9,6 +9,8 @@ Transport (Sec. 8): one header octet FIN | FIR | SEQ(6); at most 249 application
 Application (Sec. 4): request = AC | FC | objects; response = AC | FC | IIN1 | IIN2 | objects.
 Objects supported: g1v2 binary input + flags, g30v5 analog input float + flag, g2v2 binary event
 with absolute time, g32v7 analog event float with time, g60v1..v4 class data, g80v1 IIN (write).
+Events carry an index in front of each object: qualifier 0x17 (1-octet count and index), or 0x28 (2-octet
+count and index) when an index is above 255.
 """
 
 from __future__ import annotations
@@ -271,20 +273,29 @@ def encode_static(bi: list[BinaryPoint], ai: list[AnalogPoint]) -> bytes:
     return out
 
 
+def _index_format(events: list[Event]) -> tuple[bytes, str]:
+    """(qualifier + count, struct format of the index prefix) for objects with an index in front of each."""
+    if max(e.index for e in events) <= 0xFF:
+        return struct.pack("<BB", 0x17, len(events)), "<B"
+    return struct.pack("<BH", 0x28, len(events)), "<H"
+
+
 def encode_events(events: list[Event]) -> bytes:
     out = b""
     bis = [e for e in events if e.kind == "bi"]
     ais = [e for e in events if e.kind == "ai"]
     for k in range(0, len(bis), 255):
         chunk = bis[k:k + 255]
-        out += bytes([2, 2, 0x17, len(chunk)])
+        header, prefix = _index_format(chunk)
+        out += bytes([2, 2]) + header
         for e in chunk:
-            out += bytes([e.index, (e.flags & 0x7F) | (BI_STATE if e.value else 0)]) + time48(e.t_ms)
+            out += struct.pack(prefix, e.index) + bytes([(e.flags & 0x7F) | (BI_STATE if e.value else 0)]) + time48(e.t_ms)
     for k in range(0, len(ais), 255):
         chunk = ais[k:k + 255]
-        out += bytes([32, 7, 0x17, len(chunk)])
+        header, prefix = _index_format(chunk)
+        out += bytes([32, 7]) + header
         for e in chunk:
-            out += bytes([e.index, e.flags]) + struct.pack("<f", float(e.value)) + time48(e.t_ms)
+            out += struct.pack(prefix, e.index) + bytes([e.flags]) + struct.pack("<f", float(e.value)) + time48(e.t_ms)
     return out
 
 
@@ -323,12 +334,19 @@ def parse_response(apdu: bytes) -> ParsedResponse:
             count = apdu[pos]
             pos += 1
             idxs = [None] * count
+        elif q == 0x28:
+            count = struct.unpack("<H", apdu[pos:pos + 2])[0]
+            pos += 2
+            idxs = [None] * count
         else:
             raise ValueError(f"unsupported qualifier 0x{q:02x}")
         for k in range(len(idxs)):
             if q == 0x17:
                 idx = apdu[pos]
                 pos += 1
+            elif q == 0x28:
+                idx = struct.unpack("<H", apdu[pos:pos + 2])[0]
+                pos += 2
             else:
                 idx = idxs[k]
             if (g, v) == (1, 2):

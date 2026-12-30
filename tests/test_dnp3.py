@@ -329,6 +329,37 @@ def test_event_object_layout():
     assert body[10:16] == bytes([5, 4, 3, 2, 1, 0])
 
 
+def test_event_object_layout_above_index_255():
+    """Qualifier 0x28: 2-octet count, then a 2-octet index in front of each object, low octet first."""
+    bi, ai = c.Event("bi", 0x0102, True, 5, 1), c.Event("ai", 7, 1.5, 6, 2)
+    wide_ai = c.Event("ai", 0xFFFF, -2.0, 7, 2)
+    t = [bytes([k, 0, 0, 0, 0, 0]) for k in (5, 6, 7)]
+    assert c.encode_events([bi]) == bytes([2, 2, 0x28, 1, 0, 0x02, 0x01, 0x81]) + t[0]
+    assert c.encode_events([ai, wide_ai]) == (bytes([32, 7, 0x28, 2, 0, 7, 0, 1]) + struct.pack("<f", 1.5) + t[1]
+                                              + bytes([0xFF, 0xFF, 1]) + struct.pack("<f", -2.0) + t[2])
+    # up to 255 the 1-octet form stays
+    assert c.encode_events([c.Event("bi", 255, True, 5, 1)]) == bytes([2, 2, 0x17, 1, 255, 0x81]) + t[0]
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+def test_master_reads_events_and_static_values_above_index_255(served):
+    os_, port, th = served
+    big = Outstation(10, 301, [AnalogConfig(0.01, 2)] * 301)
+    for name in ("bi", "ai", "acfg", "ai_last_reported"):
+        setattr(os_, name, getattr(big, name))
+    want = [("bi", 1, True), ("bi", 255, True), ("bi", 256, True), ("bi", 300, True), ("ai", 255, 1.5), ("ai", 300, 2.5)]
+    for kind, k, v in want[1:]:
+        (os_.update_binary if kind == "bi" else os_.update_analog)(k, v, 2000)
+    m = Master(1, 10)
+    m.connect(port)
+    assert [(e.kind, e.index, e.value) for e in m.event_poll().events] == want
+    assert m.event_poll().events == []
+    rsp = m.integrity_poll()
+    assert rsp.static_bi[300][0] is True and rsp.static_ai[300][0] == 2.5 and len(rsp.static_ai) == 301
+    m.close()
+    assert th.is_alive()
+
+
 def test_committed_dnp3_results(results):
     d = results("dnp3_scada.json")
     assert d["binary_events_match_feed_exactly"] and d["final_static_values_match"]
