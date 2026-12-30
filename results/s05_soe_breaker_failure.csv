@@ -34,13 +34,8 @@ t_ms,source,event,detail
 317.708,IED_L89_B9,GOOSE publish,stNum=3 Tr=False ProTx=False BF=False
 320.729,IED_L89_B8,GOOSE rx permissive,False (stNum=3)
 331.250,IED_L78_B8,Z2 dropout,
-331.250,IED_L78_B8,GOOSE publish,stNum=5 Tr=True ProTx=False BF=True
+331.250,IED_L78_B8,50BF reset,current below detector
+331.250,IED_L78_B8,GOOSE publish,stNum=5 Tr=True ProTx=False BF=False
 332.292,IED_L89_B8,trip reset,"breaker open, no current"
 332.292,IED_L89_B8,GOOSE publish,stNum=3 Tr=False ProTx=False BF=False
 334.271,IED_L78_B7,GOOSE rx permissive,False (stNum=5)
-334.271,IED_L78_B7,GOOSE rx remote 50BF,stNum=5
-334.271,IED_L78_B7,trip,direct transfer trip (remote 50BF)
-334.271,IED_L89_B8,GOOSE rx bus 50BF,from IED_L78_B8 stNum=5
-334.271,IED_L89_B8,trip,50BF transfer from IED_L78_B8
-334.375,IED_L78_B7,trip reset,"breaker open, no current"
-334.375,IED_L89_B8,trip reset,"breaker open, no current"
