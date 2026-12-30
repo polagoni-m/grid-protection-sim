@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-from .codec import GooseFrame, GoosePdu, Quality, decode_frame, encode_frame, goose_mac
+from .codec import GooseFrame, GoosePdu, decode_frame, encode_frame, goose_mac
 
 
 @dataclass
@@ -123,6 +123,3 @@ class GooseSubscriber:
             self.s.valid = False
             if self.on_timeout:
                 self.on_timeout(now)
-
-
-GOOD = Quality(0)

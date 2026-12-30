@@ -411,15 +411,6 @@ class Scheme:
         for u in self.uv_ieds:
             u.process(t, vb[u.bus])
 
-    def channel_index(self, kind: str, bus: int, branch: str | None = None) -> int:
-        if kind == "V":
-            return 3 * self.v_buses.index(bus)
-        base = 3 * len(self.v_buses)
-        for k, ied in enumerate(self.ieds):
-            if ied.branch == branch and ied.bus == bus:
-                return base + 3 * k
-        raise KeyError((kind, bus, branch))
-
     def ied(self, branch: str, bus: int) -> LineIED:
         for i in self.ieds:
             if i.branch == branch and i.bus == bus:

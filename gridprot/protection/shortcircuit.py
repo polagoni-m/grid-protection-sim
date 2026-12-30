@@ -25,7 +25,6 @@ class FaultState:
     V1: np.ndarray
     V2: np.ndarray | None
     V0: np.ndarray | None
-    pre_V1: np.ndarray
 
 
 class ShortCircuit:
@@ -69,7 +68,7 @@ class ShortCircuit:
             V2 = -net.Z2col * If2
             if fault.kind == "slg":
                 V0 = -net.Z0col * If1
-        return FaultState(net, V1, V2, V0, self.pf.V)
+        return FaultState(net, V1, V2, V0)
 
 
 def phases(x1, x2, x0):

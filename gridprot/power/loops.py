@@ -18,8 +18,7 @@ from .statcom import StatcomParams
 @dataclass
 class Margins:
     name: str
-    wc: float  # gain crossover [rad/s]
-    fc_hz: float
+    fc_hz: float  # gain crossover
     pm_deg: float
     gm_db: float
     bw_hz: float  # closed-loop -3 dB bandwidth
@@ -75,7 +74,7 @@ def margins(name: str, L) -> Margins:
     idx = np.where(mag < dc / np.sqrt(2))[0]
     bw = w[idx[0]] / (2 * np.pi) if len(idx) else float("nan")
     gm_db = 20 * np.log10(gm) if np.isfinite(gm) and gm > 0 else float("inf")
-    return Margins(name, float(wgc), float(wgc) / (2 * np.pi), float(pm), float(gm_db), float(bw))
+    return Margins(name, float(wgc) / (2 * np.pi), float(pm), float(gm_db), float(bw))
 
 
 def all_margins(p: StatcomParams) -> list[Margins]:

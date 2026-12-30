@@ -31,7 +31,6 @@ WS = 2 * np.pi * F0
 SAMPLES_PER_CYCLE = 16
 STEPS_PER_SAMPLE = 20
 DT = 1.0 / (F0 * SAMPLES_PER_CYCLE * STEPS_PER_SAMPLE)
-A_OP = np.exp(2j * np.pi / 3)
 
 NM = 7  # states per machine: delta, omega, Eq', Ed', Efd, VR, RF
 
@@ -160,10 +159,6 @@ class Sim:
         self.topo.open_ends.add((branch, bus))
         self._rebuild()
 
-    def close_breaker(self, branch: str, bus: int):
-        self.topo.open_ends.discard((branch, bus))
-        self._rebuild()
-
     def add_load(self, bus: int, s: complex):
         self.topo.load_scale[bus] = self.topo.load_scale.get(bus, 0) + s
         self._rebuild()
@@ -288,12 +283,3 @@ class Sim:
             tr.st_id.append(out.id)
             tr.st_vdc.append(out.vdc)
             tr.st_vm.append(out.vm)
-
-
-def phase_quantities(V0, V1, V2):
-    """Return (a, b, c) phasors from sequence components (any may be None -> 0)."""
-    z = 0j
-    V0 = z if V0 is None else V0
-    V2 = z if V2 is None else V2
-    a = A_OP
-    return V0 + V1 + V2, V0 + a * a * V1 + a * V2, V0 + a * V1 + a * a * V2

@@ -15,8 +15,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-S_BASE_MVA = 100.0
-F_NOM = 60.0
 V_BASE_KV = 230.0  # transmission voltage of the 9-bus system
 
 
@@ -42,7 +40,6 @@ class Machine:
     xqp: float
     Td0p: float
     Tq0p: float
-    rs: float = 0.0
     x2: float = 0.0  # negative-sequence reactance
 
 

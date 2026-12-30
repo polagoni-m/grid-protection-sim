@@ -10,8 +10,6 @@ References
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
 A = np.exp(2j * np.pi / 3)
@@ -60,11 +58,6 @@ class DftEstimator:
 def synth(phasors: np.ndarray, k: int, n: int = 16) -> np.ndarray:
     """Instantaneous samples at sample index k (16/cycle) for RMS phasors."""
     return np.sqrt(2) * (phasors * np.exp(2j * np.pi * k / n)).real
-
-
-@dataclass
-class MhoZone:
-    reach: complex  # Zr (secondary-free, pu on system base)
 
 
 def mho_operates(z_reach: complex, v: complex, i: complex, v_pol: complex) -> bool:

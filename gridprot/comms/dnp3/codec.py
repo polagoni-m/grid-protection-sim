@@ -45,7 +45,6 @@ def _block(b: bytes) -> bytes:
 
 
 # ----------------------------------------------------------------------------- link layer
-FC_CONFIRMED_USER_DATA = 3
 FC_UNCONFIRMED_USER_DATA = 4
 DIR = 0x80
 PRM = 0x40
@@ -190,13 +189,11 @@ FC_RESPONSE = 0x81
 FC_UNSOLICITED = 0x82
 
 # IIN bits
-IIN1_ALL_STATIONS = 0x01
 IIN1_CLASS1 = 0x02
 IIN1_CLASS2 = 0x04
 IIN1_CLASS3 = 0x08
 IIN1_DEVICE_RESTART = 0x80
 IIN2_NO_FUNC_CODE_SUPPORT = 0x01
-IIN2_OBJECT_UNKNOWN = 0x02
 
 FLAG_ONLINE = 0x01
 BI_STATE = 0x80
