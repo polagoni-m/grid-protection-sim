@@ -52,6 +52,8 @@ flowchart LR
 7. **Static studies** ([`gridprot/protection/shortcircuit.py`](../gridprot/protection/shortcircuit.py)):
    generators as E' behind X'd; used for the reach sweep, zone-1 security, load encroachment and 51N
    coordination in [`scenarios/s08_reach_coordination.py`](../scenarios/s08_reach_coordination.py).
+   The 51N coordination study's time settings (TMS 0.10 and 0.25) are separate from the simulated relays'
+   setting (TMS 0.30).
 8. **SCL** ([`gridprot/comms/scl.py`](../gridprot/comms/scl.py)): writes and reads
    [`scl/grid_protection.scd`](../scl/grid_protection.scd) from the same data-model description
    ([`gridprot/comms/iedspec.py`](../gridprot/comms/iedspec.py)) that the MMS servers and GOOSE publishers use.

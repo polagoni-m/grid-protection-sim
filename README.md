@@ -111,7 +111,8 @@ No relay other than the two on line 5-7 tripped during the following power swing
   5-95 % of each line (static model; 900 each at nominal load, with 1 pu STATCOM infeed at bus 5 and at
   150 % load, plus 600 SLG/LL with 10 ohm fault resistance); zone 2 covers 99 % of every line; no zone-2 operation at 150 % load (load impedance at least **4.7** x zone-2 reach).
 - 51N coordination (IEC SI; L4-6 primary TMS 0.1, L6-9 backup TMS **0.25**): minimum coordination interval
-  **0.396 s** (required 0.3 s).
+  **0.396 s** (required 0.3 s). The 51N coordination study's time settings (TMS 0.10 and 0.25) are separate
+  from the simulated relays' setting (TMS 0.30).
 
 ![R-X diagram](results/rx_IED_L57_B5.png) ![51N coordination](results/coordination_51N.png)
 

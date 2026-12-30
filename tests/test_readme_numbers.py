@@ -61,6 +61,14 @@ def feed_delay_ms() -> tuple[float, float]:
     return min(delays), max(delays)
 
 
+def study_settings_note() -> str:
+    """The sentence that separates the 51N study settings from those of the simulated relays."""
+    c51 = J("reach_coordination.json")["coordination_51N"]
+    return (f"The 51N coordination study's time settings (TMS {c51['primary']['tms']:.2f} and "
+            f"{c51['backup']['tms_selected']:.2f}) are separate from the simulated relays' setting "
+            f"(TMS {LineSettings().n51_tms:.2f}).")
+
+
 @lru_cache
 def statements() -> list[str]:
     pf, ls, fv = J("powerflow.json"), J("statcom_loadstep.json"), J("fault_voltage_support.json")
@@ -144,6 +152,7 @@ def statements() -> list[str]:
         f"{rc['load_encroachment']['load_x1.5']['min_ratio_zload_to_zone2_reach']} x zone-2 reach)",
         f"51N coordination (IEC SI; L4-6 primary TMS {c51['primary']['tms']}, L6-9 backup TMS {c51['backup']['tms_selected']}): "
         f"minimum coordination interval {c51['min_cti_s']} s (required {c51['cti_required_s']} s)",
+        study_settings_note(),
         # GOOSE and MMS
         f"All {n_frames} simulated GOOSE frames in three distinct captures",
         f"lists {gl['libiec61850_check']['frames_agree']} of {gl['libiec61850_check']['frames']}, because",
@@ -186,6 +195,11 @@ def problems(readme: str) -> list[str]:
 def test_readme_numbers_match_results():
     bad = problems(README)
     assert not bad, "\n".join(bad)
+
+
+def test_design_notes_separate_the_51n_study_from_the_simulated_relays():
+    notes = " ".join((ROOT / "docs" / "DESIGN_NOTES.md").read_text(encoding="utf-8").split())
+    assert study_settings_note() in notes
 
 
 def test_a_wrong_number_anywhere_in_the_quoted_sections_is_reported():
