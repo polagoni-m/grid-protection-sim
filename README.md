@@ -178,6 +178,8 @@ relay settings as listed in `gridprot/protection/scheme.py`.
 - Live latencies are Python processes on loopback, not an Ethernet LAN.
 - SCL file not validated against the IEC XSD; DNP3 is a subset (no secure authentication, unsolicited
   responses or controls).
+- The DNP3 outstation serves one client at a time and drops a client that stops reading for 0.2 s while a
+  response is waiting to be sent.
 
 ## Next steps
 
