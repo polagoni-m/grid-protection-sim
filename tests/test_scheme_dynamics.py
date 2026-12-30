@@ -2,6 +2,9 @@
 POTT vs step-distance timing, the GOOSE transfer delay, breaker-failure timing and the STATCOM
 steady state (droop law, PLL alignment)."""
 
+import importlib
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -13,6 +16,7 @@ from gridprot.power.simulator import Sim
 from gridprot.protection.scheme import Q_GOOD, LineSettings, Scheme
 from gridprot.study import run_case
 
+ROOT = Path(__file__).resolve().parents[1]
 T_F = 0.1
 F90 = Fault("slg", branch="L57", m=0.9)  # zone 2 for the bus-5 relay, zone 1 for the bus-7 relay
 
@@ -84,6 +88,36 @@ def test_permissive_is_released_when_goose_validity_expires():
     rows = [(r[2], r[3]) for r in sch.soe.rows if r[1] == "IED_L57_B5"]
     assert rows == [("GOOSE rx permissive", "True (stNum=2)"), ("GOOSE TAL expired", ""),
                     ("GOOSE rx permissive", "False (TAL expired)")]
+
+
+def test_committed_s05_files_are_what_the_scenario_produces(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scenarios"))
+    common, s05 = importlib.import_module("common"), importlib.import_module("s05_breaker_failure")
+    monkeypatch.setattr(common, "RES", tmp_path)
+    monkeypatch.setattr(s05, "RES", tmp_path)
+    s05.main()
+    names = ["breaker_failure.json", "s05_bf_goose.pcap", "s05_soe_breaker_failure.csv"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == names
+    for name in names:
+        assert (tmp_path / name).read_bytes() == (ROOT / "results" / name).read_bytes(), name
+
+
+def test_validity_is_checked_before_the_relays_act():
+    sim, sch = _permissive_then_silence(0.05)
+    ied5 = sch.ied("L57", 5)
+    seen, process = [], ied5.process
+
+    def recording_process(t, *args):
+        seen.append((t, ied5.permissive_rx))
+        process(t, *args)
+
+    ied5.process = recording_process
+    sim.run(0.062)
+    t_rx = [d[4] for d in sch.goose.delivery_log if d[0] == sch.ied("L57", 7).gocb][-1]
+    in_time = [rx for t, rx in seen if t_rx <= t <= t_rx + 0.004]
+    expired = [rx for t, rx in seen if t > t_rx + 0.004]
+    assert len(in_time) >= 3 and all(in_time)
+    assert len(expired) >= 3 and not any(expired)  # from the first sample after expiry
 
 
 def test_no_pott_trip_on_an_expired_permissive():
