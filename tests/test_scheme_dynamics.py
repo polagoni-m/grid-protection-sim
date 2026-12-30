@@ -120,6 +120,24 @@ def test_breaker_failure_flag_resets_when_the_fault_current_has_gone(tmp_path):
     assert not [r for r in soe.rows if r[0] > t_reset and r[2] == "trip"]
 
 
+def test_breaker_failure_timer_restarts_when_current_returns_with_the_trip_latched():
+    """Stuck breaker, fault current on at 0.10 s, off at 0.20 s (before 50BF operates), on again at 0.25 s."""
+    sim = Sim()
+    sch = Scheme(sim, stuck={("L78", 8)})
+    fault = Fault("slg", branch="L78", m=0.9)
+    sim.schedule(T_F, lambda: sim.apply_fault(fault))
+    sim.schedule(0.20, sim.clear_fault)
+    sim.schedule(0.25, lambda: sim.apply_fault(fault))
+    sim.run(0.50)
+    soe = sch.soe
+    # one trip that stays latched, because the breaker never opens
+    assert [r[2] for r in soe.rows if r[1] == "IED_L78_B8" and r[2] in ("trip", "trip reset")] == ["trip"]
+    t_bf = [r[0] for r in soe.rows if r[1] == "IED_L78_B8" and r[2] == "50BF operate"]
+    # the full delay runs again from the return of the current, which the DFT sees within one cycle
+    assert len(t_bf) == 1 and 0.25 + 0.150 <= t_bf[0] < 0.25 + 0.150 + 1 / 60
+    assert soe.first("52_L89_B8", "open") == pytest.approx(t_bf[0] + 0.003 + 0.050, abs=2e-4)
+
+
 def test_statcom_steady_state_droop_and_pll_alignment():
     run = run_case(0.8, statcom=True, load_step=(5, 0.6 + 0.4j), t_load=T_F, protection=False)
     sim, tr = run.sim, run.tr
