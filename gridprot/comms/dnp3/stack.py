@@ -146,6 +146,8 @@ class Outstation:
     def _session(self, conn: socket.socket, stop: threading.Event):
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         conn.settimeout(0.2)
+        with self.lock:
+            self.pending_confirm = None  # a confirm applies to this session's responses
         reader = c.LinkReader()
         trx = c.TransportRx()
         while not stop.is_set():

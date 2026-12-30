@@ -228,6 +228,21 @@ def test_client_reset_before_the_response_is_sent_ends_that_session_alone(served
     assert len(send_errors) == 1 and isinstance(send_errors[0], ConnectionError)
 
 
+def test_a_confirm_does_not_apply_to_a_response_of_an_earlier_session(served):
+    os_, port, th = served
+    m = Master(1, 10)
+    m.connect(port)
+    m._send(c.class_read(3, (1, 2, 3)))
+    assert c.parse_response(m._recv_apdu()).ac["con"]
+    _reset(m)  # the response was not confirmed
+    m2 = Master(1, 10)
+    m2.connect(port)
+    m2._send(c.confirm(3))
+    m2._send(c.class_read(4, (1, 2, 3)))
+    assert [(e.kind, e.index) for e in c.parse_response(m2._recv_apdu()).events] == [("bi", 1)]
+    m2.close()
+
+
 @pytest.mark.parametrize("session", ["none", "open", "after a reset"])
 def test_stop_ends_the_server_thread_and_frees_the_port(served, session):
     os_, port, th = served
