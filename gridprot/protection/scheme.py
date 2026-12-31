@@ -7,7 +7,7 @@ Line IED functions (logical nodes in brackets, see scl/grid_protection.scd):
   received permissive trips without the zone-2 delay; the received permissive is released when no
   message arrives within the timeAllowedToLive of the last one [PSCH]
 * 51N residual inverse-time overcurrent backup (IEC SI) [PTOC]
-* 50BF breaker failure: re-trip, then GOOSE trip to the other breakers on the same bus and a direct
+* 50BF breaker failure: GOOSE trip to the other breakers on the same bus and a direct
   transfer trip to the remote end; resets when the current falls below the detector level and
   starts again if current returns while the trip is latched [RBRF]
 * trip matrix [PTRC] -> breaker [XCBR], 3-cycle opening time (ASSUMPTION, 50 ms)
