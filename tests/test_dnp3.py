@@ -115,50 +115,32 @@ def test_confirm_removes_events_by_identity():
     assert _events(os_, 2) == [(0, False), (0, True)]
 
 
-def test_one_confirm_after_a_repeated_poll_keeps_the_newer_event():
-    os_ = Outstation(10, 2, [])
-    os_.update_binary(0, True, 5)
-    assert _events(os_, 1) == [(0, True)]  # the client reads this answer
-    os_.update_binary(1, True, 6)
-    again = _events(os_, 1)  # it never reads this one, which carries the same sequence number
-    os_.handle_apdu(c.confirm(1))
-    assert _events(os_, 2) == [(1, True)]
-    assert again == [(0, True), (1, True)]
-
-
-def test_repeated_sequence_number_with_other_classes_deletes_what_both_answers_held():
-    os_ = Outstation(10, 1, [AnalogConfig(0.01, 2)])
-    os_.update_binary(0, True, 5)
-    os_.update_analog(0, 1.0, 6)
-    assert _events(os_, 1, (1, 2)) == [(0, True), (0, 1.0)]
-    assert _events(os_, 1, (2,)) == [(0, 1.0)]
-    os_.handle_apdu(c.confirm(1))
-    assert _events(os_, 2) == [(0, True)]
-
-
-def test_confirm_after_the_sequence_number_has_wrapped():
-    os_ = Outstation(10, 2, [])
-    os_.update_binary(0, True, 5)
-    for k in range(16):  # polls sent ahead, none confirmed yet
-        assert _events(os_, (1 + k) & 0x0F) == [(0, True)]
-    os_.update_binary(1, True, 6)
-    _events(os_, 1)
-    os_.handle_apdu(c.confirm(1))  # may belong to the very first answer
-    assert _events(os_, 2) == [(1, True)]
-
-
-def test_second_confirm_of_a_repeated_poll_does_not_reach_a_later_answer():
-    os_ = Outstation(10, 2, [])
-    os_.update_binary(0, True, 5)
-    _events(os_, 1)
-    _events(os_, 1)
-    os_.handle_apdu(c.confirm(1))
-    os_.update_binary(1, True, 6)
-    assert _events(os_, 1) == [(1, True)]
-    os_.handle_apdu(c.confirm(1))  # for the second answer, which did not hold the new event
-    assert _events(os_, 1) == [(1, True)]
-    os_.handle_apdu(c.confirm(1))
-    assert _events(os_, 1) == []
+@pytest.mark.parametrize("n", [15, 16, 17, 20, 40])
+@pytest.mark.parametrize("ahead", ["one poll ahead all the time", "all polls before the first answer is read"])
+def test_a_client_that_polls_ahead_gets_no_endless_repeats(n, ahead):
+    """Every answer is read and confirmed once; the sequence number wraps while confirms are outstanding."""
+    os_ = Outstation(10, 1, [])
+    os_.update_binary(0, True, 1)
+    if ahead.startswith("one"):
+        _events(os_, 0)
+        for k in range(1, n):
+            os_.update_binary(0, not os_.bi[0].value, 1 + k)
+            _events(os_, k & 0x0F)
+            os_.handle_apdu(c.confirm((k - 1) & 0x0F))
+        os_.handle_apdu(c.confirm((n - 1) & 0x0F))
+    else:
+        for k in range(n):
+            _events(os_, k & 0x0F)
+        for k in range(n):
+            os_.handle_apdu(c.confirm(k & 0x0F))
+    assert os_.events[1] == []
+    delivered = []
+    for k in range(n, n + 100):  # from here: poll, read, confirm, with a new event before every poll
+        os_.update_binary(0, not os_.bi[0].value, 1000 + k)
+        rsp = c.parse_response(os_.handle_apdu(c.class_read(k & 0x0F, (1, 2, 3))))
+        os_.handle_apdu(c.confirm(k & 0x0F))
+        delivered += [e.t_ms for e in rsp.events]
+    assert delivered == [1000 + k for k in range(n, n + 100)]
 
 
 def test_unsupported_function_sets_iin2():
