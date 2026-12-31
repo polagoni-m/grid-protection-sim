@@ -208,6 +208,17 @@ def test_a_second_50bf_with_a_new_state_number_trips(how, off_received):
     assert [x for x in trips if x[0] != 5] == [(4, True), (4, False), (6, True)]
 
 
+@pytest.mark.parametrize("how", ["remote", "bus"])
+def test_a_50bf_off_message_clears_the_stored_state(how):
+    ied = Scheme(Sim()).ied("L78", 7)
+    trips = []
+    for st_num, on in ((2, True), (3, False), (1, False), (2, True)):  # no event time: the number alone
+        ied.trip = False
+        _bf_message(ied, how, "IED_L57_B7", st_num, on)
+        trips.append(ied.trip)
+    assert trips == [True, False, False, True]
+
+
 def _bf_link(how):
     """The bus-7 relay of L78 and its real subscription to the sender's GOOSE messages."""
     sch = Scheme(Sim())
