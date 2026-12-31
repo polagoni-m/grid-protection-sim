@@ -179,7 +179,7 @@ class LineIED:
         self.bf = BreakerFailure50BF(settings.bf_idet, settings.bf_delay)
         self.z1_cnt = 0
         self.permissive_rx = False
-        self.bf_rx_st: dict[str, int] = {}  # sender -> stNum of the last 50BF message acted on
+        self.bf_rx: dict[str, tuple] = {}  # sender -> (stNum, event time) of the 50BF state acted on
         self.trip = False
         self.bf_op = False
         self.z2_pick = False
@@ -257,19 +257,26 @@ class LineIED:
                            f"BF={self.bf_op}")
 
     # subscriber callbacks ------------------------------------------------------
-    def on_remote(self, t: float, data: list, st: int):
+    def on_remote(self, t: float, data: list, st: int, t_event: float | None = None):
         rx = bool(data[2])
         if rx != self.permissive_rx:
             self.scheme.soe.log(t, self.name, "GOOSE rx permissive", f"{rx} (stNum={st})")
         self.permissive_rx = rx
-        if data[4] and self._new_bf_state("remote end", st):
+        if self._new_bf_state("remote end", data[4], st, t_event):
             self.scheme.soe.log(t, self.name, "GOOSE rx remote 50BF", f"stNum={st}")
             self._issue_trip(t, "direct transfer trip (remote 50BF)")
 
-    def _new_bf_state(self, sender: str, st: int) -> bool:
-        """False if this 50BF state was acted on before (it is reported again when lost messages resume)."""
-        new = self.bf_rx_st.get(sender) != st
-        self.bf_rx_st[sender] = st
+    def _new_bf_state(self, sender: str, on: bool, st: int, t_event: float | None) -> bool:
+        """True for a 50BF state not acted on yet. The same state is reported again when lost messages resume.
+
+        A restarted sender counts stNum from 1 again, so the event time is compared too, and a message
+        with 50BF off clears the stored state.
+        """
+        if not on:
+            self.bf_rx.pop(sender, None)
+            return False
+        new = self.bf_rx.get(sender) != (st, t_event)
+        self.bf_rx[sender] = (st, t_event)
         return new
 
     def on_remote_timeout(self, t: float):
@@ -278,8 +285,8 @@ class LineIED:
             self.permissive_rx = False
             self.scheme.soe.log(t, self.name, "GOOSE rx permissive", "False (TAL expired)")
 
-    def on_bus_neighbour(self, t: float, data: list, st: int, src: str):
-        if data[4] and self._new_bf_state(src, st):
+    def on_bus_neighbour(self, t: float, data: list, st: int, src: str, t_event: float | None = None):
+        if self._new_bf_state(src, data[4], st, t_event):
             self.scheme.soe.log(t, self.name, "GOOSE rx bus 50BF", f"from {src} stNum={st}")
             self._issue_trip(t, f"50BF transfer from {src}")
 
@@ -349,11 +356,15 @@ class Scheme:
         for ied in self.ieds:
             rem = by_key.get((ied.branch, ied.remote))
             if rem is not None:
-                self.goose.subscribe(GooseSubscriber(rem.gocb, ied.on_remote, ied.on_remote_timeout))
+                sub = GooseSubscriber(rem.gocb, None, ied.on_remote_timeout)
+                sub.on_change = lambda t, d, st, me=ied, s=sub.s: me.on_remote(t, d, st, s.t_event)
+                self.goose.subscribe(sub)
             for other in self.ieds:
                 if other is not ied and other.bus == ied.bus:
-                    self.goose.subscribe(GooseSubscriber(
-                        other.gocb, lambda t, d, st, me=ied, src=other.name: me.on_bus_neighbour(t, d, st, src)))
+                    sub = GooseSubscriber(other.gocb, None)
+                    sub.on_change = lambda t, d, st, me=ied, src=other.name, s=sub.s: me.on_bus_neighbour(
+                        t, d, st, src, s.t_event)
+                    self.goose.subscribe(sub)
 
     # ------------------------------------------------------------------------
     def _terminal_sections(self, net: Network):

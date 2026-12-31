@@ -10,6 +10,7 @@ import pytest
 
 from gridprot.comms.goose.codec import decode_frame
 from gridprot.comms.goose.pcap import read_pcap
+from gridprot.comms.goose.publisher import GoosePublisher
 from gridprot.power import statcom as st
 from gridprot.power.network import Fault
 from gridprot.power.simulator import Sim
@@ -205,6 +206,58 @@ def test_a_second_50bf_with_a_new_state_number_trips(how, off_received):
             _bf_message(ied, how, "IED_L57_B7", st_num, on)
             trips.append((st_num, ied.trip))
     assert [x for x in trips if x[0] != 5] == [(4, True), (4, False), (6, True)]
+
+
+def _bf_link(how):
+    """The bus-7 relay of L78 and its real subscription to the sender's GOOSE messages."""
+    sch = Scheme(Sim())
+    me, sender = sch.ied("L78", 7), sch.ied("L78", 8) if how == "remote" else sch.ied("L57", 7)
+    subs = {id(s): s for s in sch.goose.subs[sender.gocb]}
+    for key, s in list(subs.items()):  # keep the subscription that reaches this relay
+        me.trip = False
+        s.on_change(0.0, [True, Q_GOOD, False, Q_GOOD, True, Q_GOOD], 999)
+        if not me.trip:
+            del subs[key]
+        s.on_change(0.0, [False, Q_GOOD, False, Q_GOOD, False, Q_GOOD], 1000)
+    (link,) = subs.values()
+    return me, link, sender.pub.cfg
+
+
+@pytest.mark.parametrize("how", ["remote", "bus"])
+@pytest.mark.parametrize("lost", [(), ("off", "restart")], ids=["all received", "off and restart lost"])
+def test_a_second_50bf_with_the_same_state_number_after_a_sender_restart_trips(how, lost):
+    me, link, cfg = _bf_link(how)
+    frames = []
+
+    def values(on):
+        return [on, Q_GOOD, False, Q_GOOD, on, Q_GOOD]
+
+    def deliver(step, t):
+        me.trip = False
+        if step not in lost:
+            link.supervise(t)
+            link.receive(frames[-1], t)
+        return me.trip
+
+    def new_publisher(t):
+        pub = GoosePublisher(cfg, values(False), lambda raw, now: frames.append(raw))
+        pub.start(t)
+        return pub
+
+    pub = new_publisher(1.0)
+    deliver("start", 1.0)
+    pub.update(2.0, values(True))
+    assert pub.st_num == 2 and deliver("on", 2.0)
+    pub.tick(2.002)
+    assert not deliver("repeat", 2.002)
+    pub.tick(2.006)
+    assert not deliver("repeat after silence", 2.5)  # the same event: validity had expired
+    pub.update(3.0, values(False))
+    assert not deliver("off", 3.0)
+    pub = new_publisher(10.0)
+    assert not deliver("restart", 10.0)
+    pub.update(11.0, values(True))
+    assert pub.st_num == 2 and deliver("on again", 11.0)
 
 
 def test_50bf_state_numbers_are_kept_per_sender():

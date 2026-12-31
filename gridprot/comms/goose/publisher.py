@@ -86,6 +86,7 @@ class SubscriberState:
     sq_num: int = -1
     last_rx: float = -1.0
     tal: float = 0.0
+    t_event: float = -1.0  # event time in the message: constant over the retransmissions of one state
     values: list = field(default_factory=list)
     valid: bool = False
 
@@ -111,6 +112,7 @@ class GooseSubscriber:
         self.s.st_num, self.s.sq_num = p.st_num, p.sq_num
         self.s.last_rx = now
         self.s.tal = p.tal_ms / 1000.0
+        self.s.t_event = p.t
         was_valid = self.s.valid
         self.s.valid = True
         if new or not was_valid:
