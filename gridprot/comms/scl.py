@@ -2,7 +2,7 @@
 
 The file follows the SCL 2007 B structure (Header, Communication with GSE addresses, IED sections
 with DataSet/GSEControl/ExtRef, DataTypeTemplates). It is checked for internal consistency by the
-tests; it has not been validated against the official IEC XSD schema.
+tests; it does not yet pass the 2007B schema: in LN0, Inputs must come before GSEControl.
 """
 
 from __future__ import annotations

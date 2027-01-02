@@ -69,6 +69,16 @@ def study_settings_note() -> str:
             f"(TMS {LineSettings().n51_tms:.2f}).")
 
 
+def bus_types_note() -> tuple[str, str]:
+    """Where breaker failure can isolate a fault: buses with lines only, or also a step-up transformer."""
+    branches = wscc9().branches
+    lines, xfmrs = ({bus for b in branches if b.kind == kind for bus in (b.f, b.t)} for kind in ("line", "xfmr"))
+    a, b, c = sorted(lines - xfmrs)
+    d, e, f = sorted(lines & xfmrs)
+    return (f"Buses {a}, {b} and {c} have only lines and loads",
+            f"At buses {d}, {e} and {f} the generator step-up transformer also feeds the fault")
+
+
 @lru_cache
 def statements() -> list[str]:
     pf, ls, fv = J("powerflow.json"), J("statcom_loadstep.json"), J("fault_voltage_support.json")
@@ -100,13 +110,14 @@ def statements() -> list[str]:
     out = [
         # headline
         f"clears a 90 % SLG fault in {pott} ms vs {step} ms with step distance",
-        f"at or above {w['v5_post_clear_min']} pu after a cleared three-phase fault ({wo['v5_post_clear_min']} pu without)",
+        f"the STATCOM holds bus 5 at or above {w['v5_post_clear_min']} pu after a cleared three-phase fault "
+        f"({wo['v5_post_clear_min']} pu without)",
         f"in three distinct captures ({n_frames} frames)",
         f"{n_z1} zone-1 operations in {n_eval} out-of-zone evaluations.",
         # power flow
         f"solution within {pf['max_abs_dv_vs_published_pu']} pu and {pf['max_abs_dangle_vs_published_deg']} deg "
         "(published values are rounded to 0.001 pu / 0.1 deg)",
-        f"Bus 5 ({wscc9().load[5].real * 100:.0f} MW load): Thevenin impedance behind X'd "
+        f"Bus 5 ({wscc9().load[5].real * 100:.0f} MW, the largest load, and the lowest voltage): Thevenin impedance behind X'd "
         f"{pf['thevenin_z_behind_xdp_pu']['5']} pu, {pf['bus5_short_circuit_mva']} MVA short-circuit level, "
         f"{pf['bus5_scr_vs_100mva_statcom']} times the 100 MVA STATCOM rating",
         # load step
@@ -143,12 +154,13 @@ def statements() -> list[str]:
         f"SLG fault at 90 % of line 5-7: cleared in {pott} ms with POTT over GOOSE vs {step} ms with step distance",
         f"Breaker failure (52_L78_B8 stuck): 50BF at {bf['bf_operate_ms']} ms, GOOSE received at the bus-8 neighbour at "
         f"{bf['bf_goose_rx_at_L89_B8_ms']} ms, fault isolated at {bf['fault_isolated_ms']} ms",
+        *bus_types_note(),
         f"Static reach sweep, {len(terminals)} terminals x 3 fault types: bolted zone-1 reach {r0:.0f}-{r1:.0f} % "
         f"(setting {LineSettings().z1_frac * 100:.0f} %); {q0:.0f}-{q1:.0f} % with {rc['rf_ohm_high']:.0f} ohm fault resistance",
         f"{n_z1} zone-1 operations in {n_eval} evaluations of the {len(terminals) - 2} terminals of the other lines for "
         f"faults at 5-95 % of each line (static model; {n_same.pop()} each at nominal load, with 1 pu STATCOM infeed at bus 5 "
         f"and at 150 % load, plus {by_cond['rf_10ohm']} SLG/LL with {rc['rf_ohm_high']:.0f} ohm fault resistance); "
-        "zone 2 covers 99 % of every line; no zone-2 operation at 150 % load (load impedance at least "
+        "zone 2 covers 99 % of every line for bolted faults; no zone-2 operation at 150 % load (load impedance at least "
         f"{rc['load_encroachment']['load_x1.5']['min_ratio_zload_to_zone2_reach']} x zone-2 reach)",
         f"51N coordination (IEC SI; L4-6 primary TMS {c51['primary']['tms']}, L6-9 backup TMS {c51['backup']['tms_selected']}): "
         f"minimum coordination interval {c51['min_cti_s']} s (required {c51['cti_required_s']} s)",

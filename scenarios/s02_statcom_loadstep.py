@@ -1,4 +1,4 @@
-"""S02: load step at the weak bus 5 (+60 MW, +40 Mvar at t = 0.1 s), with and without the STATCOM."""
+"""S02: load step at bus 5 (+60 MW, +40 Mvar at t = 0.1 s), with and without the STATCOM."""
 
 from __future__ import annotations
 

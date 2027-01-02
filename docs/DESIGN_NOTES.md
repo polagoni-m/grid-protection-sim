@@ -4,8 +4,8 @@
 
 `grid-protection-sim` simulates protection and control of a small transmission grid, the WSCC 3-machine
 9-bus system, on one PC. A phasor-domain simulator drives twelve numerical line relays (distance, POTT,
-residual overcurrent, breaker failure) and an undervoltage relay, and a dq-controlled STATCOM supports the
-weakest load bus. Relay messages are encoded as real IEC 61850 GOOSE frames, plant data is served over
+residual overcurrent, breaker failure) and an undervoltage relay, and a dq-controlled STATCOM supports
+bus 5, which has the largest load and the lowest voltage. Relay messages are encoded as real IEC 61850 GOOSE frames, plant data is served over
 MMS and DNP3 between local processes, and each protocol path is checked against an independent decoder or
 reference. All grid behaviour is simulated from published case data (Anderson & Fouad, Sauer & Pai); no
 measured grid data and no physical devices are involved.
@@ -123,7 +123,7 @@ $$2 H_{dc}\, v_{dc} \frac{d v_{dc}}{dt} = -P_{conv} - P_{loss}$$
 - **GOOSE over UDP loopback instead of raw Ethernet**, because raw sockets need root; the frames are
   unchanged Ethernet frames carried as UDP payloads.
 - **One data-model description for SCD, MMS and GOOSE** ([`iedspec.py`](../gridprot/comms/iedspec.py)),
-  so the SCL file cannot drift from what the servers publish; a test regenerates the SCD and compares bytes.
+  so the logical nodes and data objects in the SCL file stay the same as the servers'; a test regenerates the SCD and compares bytes.
 - **Pole-zero cancellation and integral-plus-droop tuning** for the STATCOM, because it gives closed-form
   gains whose margins can be checked against linear models (`gridprot/power/loops.py`) and against a
   small-signal injection in the nonlinear simulation.
@@ -135,14 +135,20 @@ $$2 H_{dc}\, v_{dc} \frac{d v_{dc}}{dt} = -P_{conv} - P_{loss}$$
 - Machine and exciter data from Sauer & Pai Example 7.1; assumed damping D = 2 pu, X2 = X'd, no governors,
   no exciter saturation, constant-impedance loads, Z0 = 3 Z1 for lines.
 - Averaged STATCOM with positive-sequence control only and no converter blocking.
-- No power-swing blocking, reclosing, current-reversal or weak-infeed logic in POTT.
+- No power-swing blocking, loss-of-potential supervision or reclosing, and no current-reversal or weak-infeed
+  logic in POTT.
+- 50BF trips line breakers. Step-up transformer breakers are not modelled, so a stuck breaker at bus 4, 7 or 9
+  leaves the generator feeding the fault; buses 5, 6 and 8 are isolated when the STATCOM is out of service.
+  The STATCOM's breaker is not modelled either, so in service it can keep feeding a fault at bus 5.
+- GOOSE subscribers do not check the simulation flag, the quality bits or confRev.
 - In-simulation GOOSE delay is a fixed 3 ms assumption, not a measured network latency.
 - Live latencies (GOOSE, MMS, DNP3) are Python processes on loopback from a single run; they change run to
   run and say nothing about an Ethernet LAN.
 - Static security sweep: 3300 relay evaluations on a discrete grid of fault positions (5-95 % of each line),
   not an exhaustive search.
-- DNP3 is a subset (no secure authentication, unsolicited responses or controls); the SCD is not validated
-  against the IEC XSD.
+- DNP3 is a subset (no secure authentication, unsolicited responses or controls); the SCD does not
+  yet pass the 2007B schema (order of the `Inputs` element), and its fault-direction and health enumerations do
+  not use the standard values.
 
 ## Where the numbers come from
 
@@ -152,12 +158,12 @@ $$2 H_{dc}\, v_{dc} \frac{d v_{dc}}{dt} = -P_{conv} - P_{loss}$$
 | \|V5\| 0.5 s after load step: 0.9325 pu without, 0.9826 pu with STATCOM | [`s02_statcom_loadstep.py`](../scenarios/s02_statcom_loadstep.py) | [`statcom_loadstep.json`](../results/statcom_loadstep.json) |
 | Post-clearing minimum \|V5\|: 0.8483 pu without, 0.9715 pu with STATCOM | [`s03_fault_voltage_support.py`](../scenarios/s03_fault_voltage_support.py) | [`fault_voltage_support.json`](../results/fault_voltage_support.json) |
 | SLG at 90 % of L5-7 cleared in 63.54 ms (POTT) vs 363.54 ms (step distance) | [`s04_pott_and_security.py`](../scenarios/s04_pott_and_security.py) | [`pott_and_security.json`](../results/pott_and_security.json) |
-| 50BF at 163.54 ms, fault isolated at 216.56 ms | [`s05_breaker_failure.py`](../scenarios/s05_breaker_failure.py) | [`breaker_failure.json`](../results/breaker_failure.json) |
+| 50BF at 163.54 ms, fault isolated at 216.56 ms (stuck breaker at bus 8) | [`s05_breaker_failure.py`](../scenarios/s05_breaker_failure.py) | [`breaker_failure.json`](../results/breaker_failure.json) |
 | 27 load shedding 637.5 ms after inception without STATCOM, none with it | [`s06_undervoltage.py`](../scenarios/s06_undervoltage.py) | [`undervoltage_27.json`](../results/undervoltage_27.json) |
 | Loop margins, e.g. AC-voltage loop 9.11 Hz / 67.1 deg | [`s07_control_loops.py`](../scenarios/s07_control_loops.py) | [`control_loops.json`](../results/control_loops.json) |
 | Zone-1 reach 78-79 %, 0 zone-1 operations in 3300 evaluations, 51N CTI 0.396 s | [`s08_reach_coordination.py`](../scenarios/s08_reach_coordination.py) | [`reach_coordination.json`](../results/reach_coordination.json) |
 | All 223 GOOSE frames in three distinct captures agree with libiec61850 (the file lists 306: it also checks the no-STATCOM capture, identical to the STATCOM one); 0 lost in the live test | [`s09_goose_live.py`](../scenarios/s09_goose_live.py) | [`goose_live.json`](../results/goose_live.json) |
-| MMS directories match the SCD; 574 of 576 reads consistent | [`s10_mms.py`](../scenarios/s10_mms.py) | [`mms.json`](../results/mms.json) |
+| MMS logical nodes and data objects match the SCD; 574 of 576 reads consistent | [`s10_mms.py`](../scenarios/s10_mms.py) | [`mms.json`](../results/mms.json) |
 | DNP3: 6 of 6 binary and 553 of 553 analog events delivered | [`s11_dnp3_scada.py`](../scenarios/s11_dnp3_scada.py) | [`dnp3_scada.json`](../results/dnp3_scada.json) |
 
 The deterministic studies (`s01`-`s08`, `s12`) reproduce the committed files exactly; the live-process

@@ -1,5 +1,5 @@
 """S03: three-phase fault on line 5-7 at 30 % from bus 5, cleared by the line relays (zone 1 + POTT),
-with and without the STATCOM. Shows the voltage sag, the post-clearing voltage at the weak bus
+with and without the STATCOM. Shows the voltage sag, the post-clearing voltage at bus 5
 (now fed radially from bus 4) and the STATCOM's reactive current and DC-link response."""
 
 from __future__ import annotations

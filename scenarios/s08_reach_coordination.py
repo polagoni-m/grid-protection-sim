@@ -2,7 +2,7 @@
 
 1. Zone-1 reach sweep for every line terminal, fault type and two fault resistances.
 2. Security: zone 1 must not operate for faults on other lines (nominal load, 1 pu STATCOM infeed, 150 %
-   load, 10 ohm fault resistance); zone 2 must cover the whole line.
+   load, 10 ohm fault resistance); zone 2 must see bolted faults at 99 % of the line.
 3. Load encroachment margin at 100 % and 150 % load.
 4. STATCOM infeed: how far the bus-4 relay of line 4-5 sees into line 5-7 (zone 2) with and without
    1 pu capacitive STATCOM current at bus 5.

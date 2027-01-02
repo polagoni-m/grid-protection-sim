@@ -1,12 +1,12 @@
 # grid-protection-sim
 
 Simulation of transmission-grid protection and control on the WSCC 3-machine 9-bus system: a
-dq-controlled STATCOM at the weak load bus, numerical distance/overcurrent/undervoltage/breaker-failure
+dq-controlled STATCOM at the most heavily loaded bus, numerical distance/overcurrent/undervoltage/breaker-failure
 relays, IEC 61850 GOOSE and MMS messaging between IED processes, and a DNP3 SCADA poll, checked with
 tests and with independent decoders.
 
 Headline results: POTT over GOOSE clears a 90 % SLG fault in **63.54 ms** vs 363.54 ms with step distance;
-the STATCOM holds the weak bus at or above 0.9715 pu after a cleared three-phase fault (0.8483 pu without);
+the STATCOM holds bus 5 at or above 0.9715 pu after a cleared three-phase fault (0.8483 pu without);
 every GOOSE frame in three distinct captures (223 frames) matches libiec61850's decode; **0** zone-1 operations in 3300 out-of-zone evaluations.
 
 ![one-line animation of a relay-cleared fault](results/fault_onelines.gif)
@@ -50,7 +50,7 @@ checks the README against them. Live-process timings (GOOSE, MMS, DNP3) are from
 
 - Matches the published Anderson & Fouad solution within **0.0004 pu** and **0.035 deg** (published values are
   rounded to 0.001 pu / 0.1 deg) and PYPOWER to machine precision.
-- Bus 5 (125 MW load): Thevenin impedance behind X'd **0.1109 pu**, **901.7 MVA** short-circuit level,
+- Bus 5 (125 MW, the largest load, and the lowest voltage): Thevenin impedance behind X'd **0.1109 pu**, **901.7 MVA** short-circuit level,
   **9.02** times the 100 MVA STATCOM rating.
 
 ### STATCOM voltage support
@@ -104,12 +104,15 @@ No relay other than the two on line 5-7 tripped during the following power swing
 - SLG fault at 90 % of line 5-7: cleared in **63.54 ms** with POTT over GOOSE vs **363.54 ms** with step
   distance (`results/pott_and_security.json`).
 - Breaker failure (52_L78_B8 stuck): 50BF at **163.54 ms**, GOOSE received at the bus-8 neighbour at
-  **166.56 ms**, fault isolated at **216.56 ms** (`results/s05_soe_breaker_failure.csv`).
+  **166.56 ms**, fault isolated at **216.56 ms** (`results/s05_soe_breaker_failure.csv`). Buses 5, 6 and 8 have only
+  lines and loads in this study (no STATCOM), so tripping the neighbouring line breakers isolates them. At buses
+  4, 7 and 9 the generator step-up transformer also feeds the fault, and its breaker is not modelled. The
+  STATCOM's breaker is not modelled either, so when it is in service it can keep feeding a fault at its own bus.
 - Static reach sweep, 12 terminals x 3 fault types: bolted zone-1 reach **78-79 %** (setting 80 %);
   **57-76 %** with 10 ohm fault resistance.
 - **0** zone-1 operations in **3300** evaluations of the 10 terminals of the other lines for faults at
   5-95 % of each line (static model; 900 each at nominal load, with 1 pu STATCOM infeed at bus 5 and at
-  150 % load, plus 600 SLG/LL with 10 ohm fault resistance); zone 2 covers 99 % of every line; no zone-2 operation at 150 % load (load impedance at least **4.7** x zone-2 reach).
+  150 % load, plus 600 SLG/LL with 10 ohm fault resistance); zone 2 covers 99 % of every line for bolted faults; no zone-2 operation at 150 % load (load impedance at least **4.7** x zone-2 reach).
 - 51N coordination (IEC SI; L4-6 primary TMS 0.1, L6-9 backup TMS **0.25**): minimum coordination interval
   **0.396 s** (required 0.3 s). The 51N coordination study's time settings (TMS 0.10 and 0.25) are separate
   from the simulated relays' setting (TMS 0.30).
@@ -124,7 +127,7 @@ No relay other than the two on line 5-7 tripped during the following power swing
 - Live publisher + 2 subscriber processes, 400 state changes, frames as UDP payloads on 127.0.0.1: **0** lost;
   event-to-decode latency median **0.269 ms** / **0.295 ms**, p99 **3.043 ms** / **4.026 ms** (Python under WSL2).
 - Measured retransmission gaps after an event: 1.72, 3.96, 8.68, 16.25, 34.66, 64.21, 129.46, 256.42, 512.48, 1000.01 ms (nominal 2, 4, 8 ... 512, 1000 ms).
-- MMS (`results/mms.json`): both server directories match the SCD; **574 of 576** reads returned a value the
+- MMS (`results/mms.json`): the logical nodes and data objects of both servers match the SCD; **574 of 576** reads returned a value the
   server published in the request window (2 fell just outside the 5 ms matching window); read round trip
   median **0.487 ms**.
 
@@ -174,10 +177,12 @@ relay settings as listed in `gridprot/protection/scheme.py`.
 - Simulation on one PC: no physical IEDs and no substation network; Wireshark/tshark not available (no admin rights).
 - Phasor model: no EMT effects, no CT/VT models, nominal-frequency phasors.
 - Averaged STATCOM without converter blocking; its current briefly reaches 1.015 pu in the fault.
-- No power-swing blocking, reclosing, or POTT current-reversal/weak-infeed logic.
+- No power-swing blocking, loss-of-potential supervision, reclosing, or POTT current-reversal/weak-infeed logic.
+- GOOSE subscribers do not check the simulation flag, the quality bits or confRev.
 - Live latencies are Python processes on loopback, not an Ethernet LAN.
-- SCL file not validated against the IEC XSD; DNP3 is a subset (no secure authentication, unsolicited
-  responses or controls).
+- SCL file does not yet pass the 2007B schema (order of the `Inputs` element), and its fault-direction and health
+  enumerations do not use the standard values; DNP3 is a subset (no secure authentication, unsolicited responses
+  or controls).
 - The DNP3 outstation serves one client at a time, with no idle timeout. It drops a client if a
   response cannot be handed to the network within 0.2 s because its buffers are full.
 

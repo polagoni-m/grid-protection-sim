@@ -2,7 +2,7 @@
 
 IED_L57_B5 (line relay) and STATCOM_B5 run as separate libiec61850 MMS server processes on
 127.0.0.1, replaying the S03 feed (with STATCOM) in real time. A client polls every 20 ms. Checks:
-* the server's MMS directory (GetNameList) equals the SCD description of each IED,
+* the logical nodes and data objects in the server's MMS directory equal the SCD description of each IED,
 * every value the client read equals a value the server published within the request window,
 * how long after the trip the client first saw PTRC1.Tr.general = True.
 """
